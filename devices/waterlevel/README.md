@@ -11,7 +11,8 @@ Stand: **Konzept und Testplatine v2 mit XIAO ESP32S3** (bestellfertig), noch nic
 |---|---|
 | `README.md` | Konzept, Dimensionierung, Recherche, nächste Schritte |
 | [`rechner.py`](rechner.py) | Rechner: Kapazität je Bahnbreite, Isolierdicke und Wasserhöhe |
-| [`waterlevel.yaml`](waterlevel.yaml) | ESPHome-Entwurf für ESP32-S3 (kompiliert, nicht am Gerät getestet) |
+| [`waterlevel.yaml`](waterlevel.yaml) | ESPHome-Entwurf für ESP32-S3 mit Kalibriertabelle (Ablauf am PC simuliert, nicht am Gerät getestet) |
+| [`kalibriertabelle.h`](kalibriertabelle.h) | Umrechnung Rohwert → Liter für jede Tankform, Tests in [`tests/`](tests/) |
 | [`pcb/testplatine/`](pcb/testplatine/) | Testplatine v2: sechs Bahnbreiten zum Ausmessen, XIAO ESP32S3 direkt drauf, Gerber zum Bestellen |
 
 ## Messprinzip
@@ -84,7 +85,7 @@ Variante B – Sonde zusätzlich in Schrumpfschlauch/Beschichtung (εr ≈ 2,3):
 Erkenntnisse:
 
 - **Die Lackdicke streut stark** (Hersteller, über Kupferkanten dünner) – der
-  Hub schwankt dadurch um den Faktor 3. Einmal kalibrieren (leer/voll) ist
+  Hub schwankt dadurch um den Faktor 3. Kalibrieren (Abschnitt „Kalibrieren“) ist
   deshalb Pflicht, der Absolutwert ist egal.
 - Mit Lack allein: **Messbahn 0,2 mm** (8 mil, jeder Fertiger kann das).
 - Lötstopplack ist nicht für Dauer-Unterwasser gedacht (Wasseraufnahme,
@@ -139,6 +140,32 @@ Erkenntnisse:
 - Klassischer ESP32: geht auch (10 Touch-Kanäle), Zählwert sinkt mit 1/C;
   über die Messdauer lässt sich die Auflösung erhöhen.
 - **ESP32-C3/C6 haben keine Touch-Eingänge** (z. B. das Board der Tür) – nicht geeignet.
+
+## Kalibrieren (auch verwinkelte Tanks)
+
+Die Sonde misst die **Höhe**. Bei Stufen und Schrägen ist die Wassermenge nicht
+proportional dazu, deshalb speichert der ESP eine Tabelle Rohwert → Liter mit bis
+zu 16 Punkten und rechnet dazwischen linear. Der letzte Punkt gilt als 100 %.
+Jeder Tank bekommt seine eigene Tabelle, die Sonde bleibt gleich.
+
+1. Fahrzeug gerade stellen, Tank leeren.
+2. In Home Assistant „Wassermenge im Tank“ auf 0 setzen, „Punkt übernehmen“.
+3. Eine bekannte Menge einfüllen (z. B. 10 l) und **mindestens 1 Minute warten**
+   (der Rohwert wird über 1 Minute gemittelt).
+4. Die **gesamte** Menge im Tank eintragen, „Punkt übernehmen“.
+5. Wiederholen, bis der Tank voll ist. Wo sich die Tankform ändert, kleinere Schritte.
+
+- „Kalibrierung“ zeigt, ob der Punkt gespeichert oder abgelehnt wurde, „Kalibrierpunkte“
+  die Tabelle als `Liter=Rohwert`.
+- Gleiche Literzahl noch einmal übernehmen ersetzt den Punkt; „Punkt löschen“ entfernt
+  den Punkt mit der eingetragenen Menge. „Alle Punkte löschen“ ist ab Werk deaktiviert.
+- Wasser unterhalb der Sonde sieht sie nicht: Dann als ersten Punkt die Restmenge
+  eintragen, bei der das Wasser die Sonde gerade erreicht.
+- **Einbauort:** an der tiefsten Stelle und möglichst nah an der Mitte der Tankfläche,
+  damit Schräglage wenig ausmacht.
+
+Test der Umrechnung am PC (im Ordner `devices/waterlevel`):
+`g++ -std=c++17 tests/test_kalibriertabelle.cpp -o /tmp/t && /tmp/t`
 
 ## Offene Punkte / Risiken
 
