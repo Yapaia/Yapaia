@@ -5,6 +5,8 @@ Teil von [Yapaia](../README.md).
 
 - [`yapaia_vision/`](yapaia_vision/) – das Add-on (Python, ffmpeg, v4l2);
   Anleitung in [`DOCS.md`](yapaia_vision/DOCS.md)
+- [`docs/fahransicht.md`](docs/fahransicht.md) – Plan: Frontkamera mit
+  Abbiegehinweisen (AR), noch nicht umgesetzt
 - [`tests/`](tests/) – `pytest -q tests` (ohne Hardware und ohne ffmpeg; den echten
   ffmpeg-Lauf mit Testbild prüft der Image-Bau in `.github/workflows/vision.yml`)
 
