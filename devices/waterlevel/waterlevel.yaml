@@ -1,10 +1,13 @@
-# Wasserstand – kapazitiver Füllstandssensor (ENTWURF: kompiliert mit ESPHome 2026.10, nicht am Gerät getestet)
-# Siehe README.md. Kalibrierung: Tank leer → „Leer übernehmen“, Tank voll →
-# „Voll übernehmen“. Zum Ausmessen der Rohwerte setup_mode auf true stellen.
+# Wasserstand – kapazitiver Füllstandssensor (ENTWURF: Konfiguration geprüft, nicht am Gerät getestet)
+# Siehe README.md, Abschnitt „Kalibrieren“. Die Tabelle Rohwert → Liter liegt im
+# Flash des ESP und gilt für jede Tankform. Zum Ausmessen der Rohwerte setup_mode
+# auf true stellen.
 
 esphome:
   name: waterlevel
   friendly_name: Wasserstand
+  includes:
+    - kalibriertabelle.h
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -41,33 +44,32 @@ binary_sensor:
     pin: GPIO1
     threshold: 4000000
 
+globals:
+  # = waterlevel::Tabelle (Anzahl + 16 × Liter/Rohwert)
+  - id: tabelle
+    type: std::array<float, 33>
+    restore_value: true
+
 number:
   - platform: template
-    id: roh_leer
-    name: "Rohwert leer"
+    id: menge
+    name: "Wassermenge im Tank"
+    icon: mdi:cup-water
     entity_category: config
     optimistic: true
-    restore_value: true
+    mode: box
     min_value: 0
-    max_value: 4000000
-    step: 1
+    max_value: 999
+    step: 0.5
     initial_value: 0
-  - platform: template
-    id: roh_voll
-    name: "Rohwert voll"
-    entity_category: config
-    optimistic: true
-    restore_value: true
-    min_value: 0
-    max_value: 4000000
-    step: 1
-    initial_value: 1
+    unit_of_measurement: L
   - platform: template
     id: tank_hoehe
-    name: "Tankhöhe"
+    name: "Wasserhöhe bei vollem Tank"
     entity_category: config
     optimistic: true
     restore_value: true
+    mode: box
     min_value: 5
     max_value: 50
     step: 0.5
@@ -87,42 +89,107 @@ sensor:
           window_size: 7
           send_every: 5
 
-  - platform: template
-    id: fuellstand
-    name: "Füllstand"
-    unit_of_measurement: "%"
+  # Mittel über 1 min: glättet das Schwappen während der Fahrt und ist der Wert,
+  # den „Punkt übernehmen“ speichert.
+  - platform: copy
+    source_id: rohwert
+    id: rohwert_ruhig
+    name: "Rohwert geglättet"
+    entity_category: diagnostic
     accuracy_decimals: 0
-    update_interval: 5s
-    lambda: |-
-      const float leer = id(roh_leer).state, voll = id(roh_voll).state;
-      if (isnan(id(rohwert).state) || voll == leer) return NAN;
-      float p = (id(rohwert).state - leer) / (voll - leer) * 100.0f;
-      return std::max(0.0f, std::min(100.0f, p));
     filters:
-      # Schwappen während der Fahrt glätten
       - sliding_window_moving_average:
           window_size: 12
           send_every: 1
+    on_value:
+      - component.update: wassermenge
+      - component.update: fuellstand
+      - component.update: wasserhoehe
 
   - platform: template
+    id: wassermenge
+    name: "Wassermenge"
+    icon: mdi:water
+    device_class: volume_storage
+    state_class: measurement
+    unit_of_measurement: L
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: return waterlevel::liter(id(tabelle), id(rohwert_ruhig).state);
+
+  # Prozent der Wassermenge, nicht der Höhe
+  - platform: template
+    id: fuellstand
+    name: "Füllstand"
+    icon: mdi:water-percent
+    state_class: measurement
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: return waterlevel::prozent(id(tabelle), id(rohwert_ruhig).state);
+
+  - platform: template
+    id: wasserhoehe
     name: "Wasserhöhe"
+    state_class: measurement
     unit_of_measurement: cm
     accuracy_decimals: 1
-    update_interval: 5s
-    lambda: return id(fuellstand).state * id(tank_hoehe).state / 100.0f;
+    update_interval: never
+    lambda: return waterlevel::hoehe(id(tabelle), id(rohwert_ruhig).state, id(tank_hoehe).state);
+
+text_sensor:
+  - platform: template
+    id: punkte_text
+    name: "Kalibrierpunkte"
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: return waterlevel::als_text(id(tabelle));
+  - platform: template
+    id: kalibrier_meldung
+    name: "Kalibrierung"
+    entity_category: diagnostic
+    update_interval: never
+
+script:
+  # Nach jeder Änderung: Anzeige auffrischen und gleich ins Flash schreiben. Die
+  # Pause gibt „globals“ Zeit, die Tabelle zum Speichern vorzumerken.
+  - id: tabelle_geaendert
+    mode: restart
+    then:
+      - component.update: punkte_text
+      - component.update: wassermenge
+      - component.update: fuellstand
+      - component.update: wasserhoehe
+      - delay: 3s
+      - lambda: global_preferences->sync();
 
 button:
   - platform: template
-    name: "Leer übernehmen"
+    name: "Punkt übernehmen"
+    icon: mdi:map-marker-plus
     entity_category: config
     on_press:
-      - number.set:
-          id: roh_leer
-          value: !lambda return id(rohwert).state;
+      - lambda: |-
+          const auto e = waterlevel::setze_punkt(id(tabelle), id(menge).state, id(rohwert_ruhig).state);
+          id(kalibrier_meldung).publish_state(waterlevel::meldung(e));
+      - script.execute: tabelle_geaendert
   - platform: template
-    name: "Voll übernehmen"
+    name: "Punkt löschen"
+    icon: mdi:map-marker-minus
     entity_category: config
     on_press:
-      - number.set:
-          id: roh_voll
-          value: !lambda return id(rohwert).state;
+      - lambda: |-
+          const bool ok = waterlevel::loesche_punkt(id(tabelle), id(menge).state);
+          id(kalibrier_meldung).publish_state(ok ? "Punkt gelöscht" : "Kein Punkt mit dieser Wassermenge");
+      - script.execute: tabelle_geaendert
+  # Ab Werk deaktiviert, damit niemand die Kalibrierung versehentlich verwirft
+  - platform: template
+    name: "Alle Punkte löschen"
+    icon: mdi:delete
+    entity_category: config
+    disabled_by_default: true
+    on_press:
+      - lambda: |-
+          id(tabelle) = {};
+          id(kalibrier_meldung).publish_state("Alle Punkte gelöscht");
+      - script.execute: tabelle_geaendert
