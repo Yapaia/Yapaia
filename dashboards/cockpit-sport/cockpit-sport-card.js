@@ -107,6 +107,12 @@ const TEXTE = {
     obj_schild: 'Tempolimit',
     obj_lupe: 'Suche',
     obj_ankunft: 'Ankunft',
+    obj_kamera: 'Kamera',
+    kamera_zeigen: 'Kamerafenster zeigen',
+    kamera_schliessen: 'Kamerafenster schließen',
+    kamera_bild: 'Kamerabild',
+    ed_kamera_entity: 'Kamera für das Kamerafenster (leer: kein Kamerafenster)',
+    ed_kamera_nur_nav: 'Kamerafenster nur während der Navigation zeigen',
     obj_leiste: 'Leiste unten',
     kompass_norden: 'Norden oben',
     kompass_kurs: 'In Fahrtrichtung',
@@ -227,6 +233,12 @@ const TEXTE = {
     obj_schild: 'Speed limit',
     obj_lupe: 'Search',
     obj_ankunft: 'Arrival',
+    obj_kamera: 'Camera',
+    kamera_zeigen: 'Show camera window',
+    kamera_schliessen: 'Close camera window',
+    kamera_bild: 'Camera image',
+    ed_kamera_entity: 'Camera for the camera window (empty: no camera window)',
+    ed_kamera_nur_nav: 'Show the camera window only while navigating',
     obj_leiste: 'Bottom bar',
     kompass_norden: 'North up',
     kompass_kurs: 'Heading up',
@@ -317,6 +329,7 @@ const OBJEKTE = [
   ['schild', '.schild', 'obj_schild'],
   ['lupe', '.lupe', 'obj_lupe'],
   ['ankunft', '.eta', 'obj_ankunft'],
+  ['kamera', '.kamera', 'obj_kamera'],
   ['leiste', '.leiste', 'obj_leiste'],
 ];
 // ─── KOPFZEILE ───────────────────────────────────────────────────────────────
@@ -342,6 +355,9 @@ const LICHTER = [
 const LANG_DRUECKEN_MS = 500;
 
 const KOPFZEILE = 'yapaia.cockpitSport.kopfzeile';
+// Kamerafenster (nur mit `kamera_entity`): offen oder zu, je Gerät gespeichert.
+const KAMERA = 'yapaia.cockpitSport.kamera';
+const KAMERA_STANDBILD_MS = 2000;
 const KOPF_STIL = ':host { --header-height: 0px; } .header { display: none !important; }';
 
 const FAHRT = new Set(['navigating', 'off_route', 'paused']);
@@ -702,6 +718,17 @@ const STIL = `
   .hinweis { margin-top: calc(var(--u) * 0.7); font-size: calc(var(--u) * 1.25); opacity: 0.85; }
   .hinweis.fehler { color: #ff8a80; opacity: 1; }
 
+  /* Kamerafenster (kamera_entity): Bild von Yapaia Guide, 58 % breit, 16:9.
+     Nur Rahmen und Farben des Schemas, kein Schatten/Filter (schwache GPU). */
+  .kamera { position: absolute; z-index: 2; left: calc(var(--u) * 1.4); top: calc(var(--u) * 5.6);
+    width: calc(var(--cw, 1vw) * 58); aspect-ratio: 16 / 9; transform-origin: 0 0; box-sizing: border-box;
+    border: calc(var(--u) * 0.2) solid var(--kupfer); border-radius: calc(var(--u) * 0.7); background: var(--y-grund, #0a0d14); }
+  .kamera .kb { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--u) * 0.5); }
+  .kamera img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .kamera .zu { position: absolute; z-index: 2; bottom: calc(var(--u) * 0.6); right: calc(var(--u) * 0.6); width: calc(var(--u) * 2.9);
+    height: calc(var(--u) * 2.9); border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
+    background: var(--dunkel); color: var(--y-text, #fff); --mdc-icon-size: calc(var(--u) * 1.7); }
+
   /* Anpassen */
   .anpassen-leiste { position: absolute; z-index: 30; top: calc(var(--u) * 0.5); left: 50%; transform: translateX(-50%);
     max-width: 60%; height: calc(var(--u) * 3.4); box-sizing: border-box;
@@ -719,7 +746,7 @@ const STIL = `
   .griff-rahmen .groesse { position: absolute; right: -10px; bottom: -10px; width: 22px; height: 22px; border-radius: 50%;
     background: var(--kupfer); border: 2px solid var(--y-akzent-text, #fff); cursor: nwse-resize; touch-action: none; }
   /* Eigene Anordnung (_anordnen), als transform statt translate/scale (Chrome 101). */
-  .oben, .medien, .gruen, .nav, .kompass, .schild, .lupe, .leiste { transform: var(--anordnung, none); }
+  .oben, .medien, .gruen, .nav, .kompass, .schild, .lupe, .leiste, .kamera { transform: var(--anordnung, none); }
   .bearbeiten .schild[hidden], .bearbeiten .eta[hidden] { display: flex !important; }
   /* Das Tempolimit liegt auf dem Größenpunkt der Anweisung und ist selbst nicht verschiebbar. */
   .bearbeiten .schild { pointer-events: none; }
@@ -742,6 +769,7 @@ const HTML = `
       <button class="knopf rahmen" data-nav="/config/dashboard" data-t-title="einstellungen"><ha-icon icon="mdi:plus"></ha-icon></button>
       <button class="knopf rund" id="anpassen" data-t-title="dashboard_anpassen"><ha-icon icon="mdi:arrow-expand-all"></ha-icon></button>
       <button class="knopf rund" id="kopfzeile"><ha-icon icon="mdi:fullscreen"></ha-icon></button>
+      <button class="knopf rund" id="kamera-knopf" data-t-title="kamera_zeigen" hidden><ha-icon icon="mdi:road-variant"></ha-icon></button>
       <div class="mitte"><div class="griff"></div></div>
       <div class="status">
         <ha-icon id="s-tuer" icon="mdi:lock" data-t-title="tuer_umschalten" hidden></ha-icon>
@@ -777,6 +805,11 @@ const HTML = `
       <div class="label"><span data-t="favoriten"></span> <span class="punkte" id="fav-punkte"></span></div>
       <div class="favoriten" id="favoriten"></div>
     </div></div>
+
+    <div class="kamera" id="kamera" hidden>
+      <div class="kb"><img id="kamera-bild" alt="" data-t-alt="kamera_bild"></div>
+      <button class="zu" id="kamera-zu" data-t-title="kamera_schliessen"><ha-icon icon="mdi:close"></ha-icon></button>
+    </div>
 
     <div class="nav">
       <div class="zeile"><div class="links"><ha-icon id="n-icon" icon="mdi:navigation-outline"></ha-icon><span class="weit" id="n-weit"></span></div><span class="text" id="n-text"></span></div>
@@ -878,6 +911,8 @@ class YapaiaCockpitSportCard extends HTMLElement {
             },
           },
         },
+        { name: 'kamera_entity', selector: { entity: { domain: 'camera' } } },
+        { name: 'kamera_nur_navigation', selector: { boolean: {} } },
         { name: 'height', selector: { number: { min: 300, max: 2000, mode: 'box', unit_of_measurement: 'px' } } },
         { name: 'demo', selector: { boolean: {} } },
       ],
@@ -887,6 +922,8 @@ class YapaiaCockpitSportCard extends HTMLElement {
           door_entity: t(null, 'ed_tuer'),
           light_entity: t(null, 'ed_licht'),
           lights: t(null, 'ed_lichter'),
+          kamera_entity: t(null, 'ed_kamera_entity'),
+          kamera_nur_navigation: t(null, 'ed_kamera_nur_nav'),
           height: t(null, 'ed_hoehe'),
           demo: t(null, 'ed_demo'),
         })[s.name],
@@ -908,6 +945,7 @@ class YapaiaCockpitSportCard extends HTMLElement {
       this._texte(this._rohHass ?? null);
     }
     if (this._config.height) this.style.setProperty('--cockpit-hoehe', `${Number(this._config.height)}px`);
+    this._kamera(); // Kamerafenster nach geänderter Konfiguration nachziehen
   }
 
   getCardSize() {
@@ -934,6 +972,9 @@ class YapaiaCockpitSportCard extends HTMLElement {
     this._masse();
     this._zeit();
     this._kopfzeile();
+    this._sichtbarkeit = () => this._kamera();
+    document.addEventListener('visibilitychange', this._sichtbarkeit);
+    this._kamera();
   }
 
   disconnectedCallback() {
@@ -942,6 +983,8 @@ class YapaiaCockpitSportCard extends HTMLElement {
     clearInterval(this._diagTakt);
     if (this._beobachter) this._beobachter.disconnect();
     this._kopfzeile(false); // andere Dashboards behalten ihre Kopfzeile
+    document.removeEventListener('visibilitychange', this._sichtbarkeit);
+    this._kamera(true); // Strom und Takt beenden
   }
 
   // ─── Kopfzeile von Home Assistant ───────────────────────────────────────────
@@ -999,6 +1042,8 @@ class YapaiaCockpitSportCard extends HTMLElement {
     this.shadowRoot.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(hass, el.dataset.t)));
     this.shadowRoot.querySelectorAll('[data-t-title]').forEach((el) => (el.title = t(hass, el.dataset.tTitle)));
     this.shadowRoot.querySelectorAll('[data-t-ph]').forEach((el) => (el.placeholder = t(hass, el.dataset.tPh)));
+    this.shadowRoot.querySelectorAll('[data-t-alt]').forEach((el) => (el.alt = t(hass, el.dataset.tAlt)));
+    this._kameraKnopf();
   }
 
   set hass(hass) {
@@ -1117,6 +1162,9 @@ class YapaiaCockpitSportCard extends HTMLElement {
       }
       this._kopfzeile();
     });
+    this.$('kamera-knopf').addEventListener('click', () => this._kameraSchalten(!this._kameraOffen()));
+    this.$('kamera-zu').addEventListener('click', () => this._kameraSchalten(false));
+    this.$('kamera-bild').addEventListener('error', () => this._kameraFehler());
     this.$('a-ruhe').addEventListener('click', () => this._anpassen('ruhe'));
     this.$('a-fahrt').addEventListener('click', () => this._anpassen('fahrt'));
     this.$('a-fertig').addEventListener('click', () => this._anpassen(null));
@@ -1135,6 +1183,99 @@ class YapaiaCockpitSportCard extends HTMLElement {
       if (e.key === 'Enter' && feld.value.trim()) this._ersterTreffer(feld.value);
       if (e.key === 'Escape') this._sucheZeigen(false);
     });
+  }
+
+  // ─── Kamerafenster ─────────────────────────────────────────────────────────
+  // Nur mit `kamera_entity` (z. B. camera.yapaia_guide_bild von Yapaia Guide):
+  // ein <img> mit dem MJPEG-Strom von Home Assistant. Der Strom läuft nur,
+  // solange das Fenster zu sehen ist (src sonst leer). Bei Fehlern lädt das
+  // Standbild alle 2 s nach; hin und wieder wird der Strom neu versucht.
+  _kameraEntity() {
+    const e = this._config && this._config.kamera_entity;
+    return typeof e === 'string' && e ? e : '';
+  }
+
+  _kameraOffen() {
+    try {
+      return localStorage.getItem(KAMERA) !== 'zu';
+    } catch (err) {
+      return this._kameraZu !== true;
+    }
+  }
+
+  _kameraSchalten(offen) {
+    this._kameraZu = !offen;
+    try {
+      localStorage.setItem(KAMERA, offen ? 'offen' : 'zu');
+    } catch (err) {
+      /* ohne Speicher gilt es bis zum Neuladen */
+    }
+    this._kamera();
+  }
+
+  _kameraKnopf() {
+    const knopf = this.shadowRoot && this.$('kamera-knopf');
+    if (!knopf) return;
+    knopf.hidden = !this._kameraEntity();
+    knopf.style.opacity = this._kameraOffen() ? '1' : '0.6';
+    knopf.title = t(this._hass, 'kamera_zeigen');
+  }
+
+  /** Zeigt oder versteckt das Fenster und startet bzw. beendet den Bildstrom. */
+  _kamera(beenden = false) {
+    if (!this.shadowRoot) return;
+    const fenster = this.$('kamera');
+    const bild = this.$('kamera-bild');
+    const id = this._kameraEntity();
+    this._kameraKnopf();
+    const zustand = this._hass && this._hass.states[E.zustand];
+    const faehrt = !!(zustand && FAHRT.has(zustand.state)) || !!(this._config && this._config.demo) || this._bearbeiten === 'fahrt';
+    const nurNav = !!(this._config && this._config.kamera_nur_navigation);
+    const sichtbar = !beenden && !!id && (!!this._bearbeiten || (this._kameraOffen() && (!nurNav || faehrt)));
+    fenster.hidden = !sichtbar;
+    const stelle = this._hass && this._hass.states[id];
+    const token = stelle && stelle.attributes && stelle.attributes.access_token;
+    const laeuft = sichtbar && !document.hidden && !!token;
+    if (!laeuft) {
+      clearInterval(this._kameraTakt);
+      this._kameraTakt = null;
+      this._kameraSchluessel = '';
+      if (bild.getAttribute('src')) bild.removeAttribute('src');
+      return;
+    }
+    // Neuer Token: Adresse neu setzen (und den Strom wieder versuchen).
+    const schluessel = `${id}|${token}`;
+    if (schluessel === this._kameraSchluessel) return;
+    this._kameraSchluessel = schluessel;
+    this._kameraStandbild = false;
+    clearInterval(this._kameraTakt);
+    this._kameraTakt = null;
+    bild.setAttribute('src', `/api/camera_proxy_stream/${id}?token=${encodeURIComponent(token)}`);
+  }
+
+  /** Strom gestört: Standbild alle 2 s, nach etwa einer Minute den Strom noch einmal. */
+  _kameraFehler() {
+    const id = this._kameraEntity();
+    const bild = this.$('kamera-bild');
+    if (!id || this._kameraTakt || !bild.getAttribute('src')) return;
+    const stelle = this._hass && this._hass.states[id];
+    const token = stelle && stelle.attributes && stelle.attributes.access_token;
+    if (!token) return;
+    this._kameraStandbild = true;
+    let n = 0;
+    const laden = () => {
+      n += 1;
+      if (n > 30) {
+        this._kameraSchluessel = ''; // Strom neu versuchen
+        clearInterval(this._kameraTakt);
+        this._kameraTakt = null;
+        this._kamera();
+        return;
+      }
+      bild.setAttribute('src', `/api/camera_proxy/${id}?token=${encodeURIComponent(token)}&t=${Date.now()}`);
+    };
+    this._kameraTakt = setInterval(laden, KAMERA_STANDBILD_MS);
+    laden();
   }
 
   // ─── Anordnung ────────────────────────────────────────────────────────────
@@ -1191,7 +1332,7 @@ class YapaiaCockpitSportCard extends HTMLElement {
     this.$('a-fahrt').classList.toggle('an', modus === 'fahrt');
     this.$('anpassen').classList.toggle('an', !!modus);
     this.shadowRoot.querySelectorAll('.griff-rahmen').forEach((g) => g.remove());
-    if (modus) for (const [id, sel, name] of OBJEKTE) this._griff(id, sel, t(this._hass, name));
+    if (modus) for (const [id, sel, name] of OBJEKTE) if (id !== 'kamera' || this._kameraEntity()) this._griff(id, sel, t(this._hass, name));
     // Die Karte von Go hat ihre eigene Anordnung (Anker der Position,
     // Verkehrsliste) -- ab Go 0.49.0 vom Dashboard aus einzurichten.
     const w = this._kartenFenster();
@@ -2005,6 +2146,7 @@ class YapaiaCockpitSportCard extends HTMLElement {
     if (!this.shadowRoot) return;
     const h = this._hass;
     this._anordnen();
+    this._kamera();
     this._tuerZeigen();
     this._lichtZeigen();
 

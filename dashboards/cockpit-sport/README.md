@@ -112,6 +112,22 @@ Assistant lässt alles an seinem Platz.
 
 Mit `demo: true` an der Karte zeigt sie Beispielwerte einer Navigation.
 
+## Kamerafenster (optional)
+
+Mit `kamera_entity` (z. B. `camera.yapaia_guide_bild` von Yapaia Guide) zeigt
+die Karte ein Kamerafenster über der Karte, wie das AR-Navi im Auto. Ohne die
+Option bleibt alles wie bisher. Fertig eingerichtet ist es im Dashboard
+[Cockpit Guide](../cockpit-guide/).
+
+- Standard: links unter der oberen Leiste, etwa 58 % breit, 16:9. Das Fenster
+  ist ein Objekt wie die anderen: unter *Anpassen* verschieben, Größe ändern,
+  *Zurücksetzen*.
+- X unten rechts schließt es (oben links steht das Tempolimit von Guide), der Knopf mit dem Straßen-Symbol in der oberen
+  Leiste holt es zurück. Offen/zu wird je Gerät gespeichert.
+- `kamera_nur_navigation: true` zeigt es nur, solange Go navigiert.
+- Der Bildstrom läuft nur, solange das Fenster zu sehen ist. Bei Störungen
+  lädt die Karte das Standbild alle 2 s.
+
 ## Tür und Licht
 
 - **Schloss oben rechts** in der Kopfzeile: zeigt, ob die Aufbautür zu ist (rot = offen); Tippen schließt auf bzw. ab.
