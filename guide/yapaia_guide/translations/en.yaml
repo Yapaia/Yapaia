@@ -1,0 +1,48 @@
+configuration:
+  kamera:
+    name: Camera
+    description: '"auto" uses the first Yapaia Vision camera, "vision:2" camera 2, otherwise an MJPEG
+      URL or a device like /dev/video0.'
+  aufloesung:
+    name: Resolution
+    description: Size of the navigation picture, e.g. 1280x720.
+  bilder_pro_sekunde:
+    name: Frames per second
+    description: Fewer frames save CPU. 15 is enough for smooth arrows.
+  qualitaet:
+    name: JPEG quality
+    description: Higher = nicer, but more data for the display.
+  kamera_hoehe_m:
+    name: Camera height (m)
+    description: Height of the camera above the road, e.g. 2.1 m behind the windscreen of a van.
+  kamera_neigung_grad:
+    name: Tilt (degrees)
+    description: How far the camera looks down. Decides where the arrows lie on the road.
+  kamera_bildwinkel_grad:
+    name: Field of view (degrees)
+    description: 'Horizontal field of view (Logitech C510: about 60°).'
+  kamera_versatz_m:
+    name: Lateral offset (m)
+    description: Distance of the camera from the vehicle centre, right positive.
+  schildererkennung:
+    name: Sign recognition
+    description: Recognise speed limit signs in the camera picture. Also a switch in Home Assistant.
+  spurerkennung:
+    name: Lane detection
+    description: Detect lanes in the camera picture – the arrows then lead from your lane to the right
+      one.
+  kamera_tempolimit_m:
+    name: Speed limit valid (m)
+    description: How long a recognised sign counts if the map reports nothing new.
+  demo:
+    name: Demo drive
+    description: A drawn motorway drive instead of real navigation – for trying it out. Sensors report
+      nothing then.
+  install_integration:
+    name: Install integration
+    description: Brings the Yapaia integration to Home Assistant or updates it.
+  log_level:
+    name: Log level
+    description: How verbose the add-on logs.
+network:
+  8099/tcp: 'Optional: web page and MJPEG stream on the local network'

@@ -16,6 +16,7 @@ Terminal); der Nutzer bedient die Session per Remote vom iPad (Claude-App).
 | `go/` | Yapaia Go – Offline-Navigation (Node/pnpm-Monorepo, Add-on in `go/yapaia_go/`) |
 | `beat/` | Yapaia Beat – UKW/DAB+-Radio (Add-on in `beat/yapaia_beat/`) |
 | `vision/` | Yapaia Vision – analoge Kameras über USB-Grabber (Add-on in `vision/yapaia_vision/`) |
+| `guide/` | Yapaia Guide – Abbiegehinweise im Kamerabild, Spur-/Schildererkennung (Add-on in `guide/yapaia_guide/`) |
 | `satellite/` | Sprachsatellit ESP32 (ESPHome) |
 | `router/` | GL.iNet-Mobilfunk – Teil der Integration, kein Add-on |
 | `integration/custom_components/yapaia/` | zentrale HA-Integration „Yapaia“ (Tests: `integration/tests`) |
