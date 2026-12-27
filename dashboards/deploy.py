@@ -42,6 +42,7 @@ KARTEN = {
 # Ordner → (url_path, Titel, Symbol) für `--dashboard`
 DASHBOARDS = {
     "cockpit-sport": ("yapaia-sport", "Cockpit Sport", "mdi:car-sports"),
+    "cockpit-guide": ("yapaia-guide", "Cockpit Guide", "mdi:road-variant"),
     "rangieren": ("yapaia-rangieren", "Rangieren", "mdi:car-brake-parking"),
     "stellplatz": ("yapaia-stellplatz", "Stellplatz", "mdi:caravan"),
     "stellplatz-stil": ("yapaia-stellplatz-stil", "Stellplatz Stil", "mdi:palette"),
