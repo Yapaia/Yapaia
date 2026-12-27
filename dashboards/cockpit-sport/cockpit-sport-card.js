@@ -725,7 +725,7 @@ const STIL = `
     border: calc(var(--u) * 0.2) solid var(--kupfer); border-radius: calc(var(--u) * 0.7); background: var(--y-grund, #0a0d14); }
   .kamera .kb { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--u) * 0.5); }
   .kamera img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .kamera .zu { position: absolute; z-index: 2; top: calc(var(--u) * 0.6); left: calc(var(--u) * 0.6); width: calc(var(--u) * 2.9);
+  .kamera .zu { position: absolute; z-index: 2; bottom: calc(var(--u) * 0.6); right: calc(var(--u) * 0.6); width: calc(var(--u) * 2.9);
     height: calc(var(--u) * 2.9); border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
     background: var(--dunkel); color: var(--y-text, #fff); --mdc-icon-size: calc(var(--u) * 1.7); }
 

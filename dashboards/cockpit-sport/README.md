@@ -122,7 +122,7 @@ Option bleibt alles wie bisher. Fertig eingerichtet ist es im Dashboard
 - Standard: links unter der oberen Leiste, etwa 58 % breit, 16:9. Das Fenster
   ist ein Objekt wie die anderen: unter *Anpassen* verschieben, Größe ändern,
   *Zurücksetzen*.
-- X oben links schließt es, der Knopf mit dem Straßen-Symbol in der oberen
+- X unten rechts schließt es (oben links steht das Tempolimit von Guide), der Knopf mit dem Straßen-Symbol in der oberen
   Leiste holt es zurück. Offen/zu wird je Gerät gespeichert.
 - `kamera_nur_navigation: true` zeigt es nur, solange Go navigiert.
 - Der Bildstrom läuft nur, solange das Fenster zu sehen ist. Bei Störungen

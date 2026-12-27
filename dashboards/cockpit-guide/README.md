@@ -13,7 +13,7 @@ Karte, die rechts sichtbar bleibt.
 ## Kamerafenster
 
 - Links unter der oberen Leiste, etwa 58 % breit, 16:9.
-- X oben links schließt es, der Knopf mit dem Straßen-Symbol in der oberen
+- X unten rechts schließt es (oben links steht das Tempolimit von Guide), der Knopf mit dem Straßen-Symbol in der oberen
   Leiste blendet es wieder ein (je Gerät gespeichert).
 - Unter *Anpassen* lässt es sich verschieben und in der Größe ändern.
 - `kamera_nur_navigation: true` in der `dashboard.yaml` zeigt es nur während
