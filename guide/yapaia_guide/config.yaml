@@ -1,5 +1,5 @@
 name: Yapaia Guide
-version: "0.1.0"
+version: "0.1.1"
 slug: yapaia_guide
 description: >-
   Abbiegehinweise im Live-Kamerabild (AR-Navigation) mit Spur- und
@@ -31,6 +31,7 @@ ports_description:
 options:
   kamera: auto
   aufloesung: "1280x720"
+  ausgabe_aufloesung: wie_erkennung
   bilder_pro_sekunde: 15
   qualitaet: 80
   kamera_hoehe_m: 2.1
@@ -46,6 +47,7 @@ options:
 schema:
   kamera: str
   aufloesung: match(^[0-9]{3,4}x[0-9]{3,4}$)
+  ausgabe_aufloesung: match(^(wie_erkennung|[0-9]{3,4}x[0-9]{3,4})$)
   bilder_pro_sekunde: int(1,30)
   qualitaet: int(30,95)
   kamera_hoehe_m: float(0.5,4)

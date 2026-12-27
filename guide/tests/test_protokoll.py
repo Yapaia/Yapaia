@@ -29,3 +29,10 @@ def test_addon_uebersetzungen_vollstaendig():
     import yaml as _y
     cfg = _y.safe_load((ordner.parent / "config.yaml").read_text())
     assert set(cfg["options"]) == set(de["configuration"])
+
+
+def test_ausgabe_groesse():
+    from yapaia.config import Options
+    assert Options().ausgabe_groesse == (1280, 720)
+    assert Options(ausgabe_aufloesung="960x540").ausgabe_groesse == (960, 540)
+    assert Options(ausgabe_aufloesung="1920x1080").ausgabe_groesse == (1280, 720)   # nie größer

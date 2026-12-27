@@ -21,6 +21,10 @@ class Options:
     # = Kamera n von Vision, eine MJPEG-URL oder ein Gerät wie /dev/video0.
     kamera: str = "auto"
     aufloesung: str = "1280x720"
+    # Größe des Bilds, das ans Display geht ("wie_erkennung" = wie `aufloesung`).
+    # Kleiner spart Rechenzeit beim JPEG und Daten zum Display; erkannt wird
+    # immer in `aufloesung`.
+    ausgabe_aufloesung: str = "wie_erkennung"
     bilder_pro_sekunde: int = 15
     qualitaet: int = 80
     # Kameramodell (Einbau hinter der Windschutzscheibe)
@@ -37,13 +41,23 @@ class Options:
     install_integration: bool = True
     log_level: str = "info"
 
-    @property
-    def groesse(self) -> tuple[int, int]:
+    @staticmethod
+    def _groesse(text: str) -> tuple[int, int] | None:
         try:
-            b, h = (int(x) for x in self.aufloesung.lower().split("x"))
+            b, h = (int(x) for x in text.lower().split("x"))
             return b, h
         except ValueError:
-            return 1280, 720
+            return None
+
+    @property
+    def groesse(self) -> tuple[int, int]:
+        return self._groesse(self.aufloesung) or (1280, 720)
+
+    @property
+    def ausgabe_groesse(self) -> tuple[int, int]:
+        """Größe fürs Display; nie größer als die Erkennung."""
+        g = self._groesse(self.ausgabe_aufloesung) or self.groesse
+        return (min(g[0], self.groesse[0]), min(g[1], self.groesse[1]))
 
 
 def load_options(pfad: Path | None = None) -> Options:

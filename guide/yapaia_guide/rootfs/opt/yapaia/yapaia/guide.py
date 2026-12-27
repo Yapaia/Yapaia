@@ -248,6 +248,9 @@ class Guide:
             bild.einblenden(frame, sp, 16, 16)
         # JPEG nur, wenn es jemand sieht (oder alle 2 s fürs Standbild)
         if self.zuschauer > 0 or time.monotonic() - self.jpeg_zeit > 2:
+            aus = self.opts.ausgabe_groesse
+            if aus != (kam.breite, kam.hoehe):
+                frame = cv2.resize(frame, aus, interpolation=cv2.INTER_AREA)
             ok, jpg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, self.opts.qualitaet])
             if ok:
                 with self.bedingung:
