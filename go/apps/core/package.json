@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@fastify/static": "^10.1.2",
-    "@fastify/websocket": "^11.3.0",
+    "@fastify/websocket": "^11.3.8",
     "@yapaia/shared": "workspace:*",
     "better-sqlite3": "^12.11.1",
     "fastify": "^5.12.5",
