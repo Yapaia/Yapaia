@@ -1,0 +1,9 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# ==============================================================================
+# Yapaia Guide – Start des Guide-Dienstes
+# ==============================================================================
+bashio::log.info "Starte Yapaia Guide ..."
+
+cd /opt/yapaia || bashio::exit.nok "Anwendung fehlt"
+exec python3 -m yapaia

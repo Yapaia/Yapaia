@@ -381,6 +381,7 @@ Code:
 | **Go** | Gerät „Yapaia Go“ mit bedienbaren Entitäten, Aktionen (`ziel_setzen` …) und Auslösern (`ziel_erreicht`, `zu_schnell` …). MQTT bleibt als zusätzliche Option. |
 | **Router** | Gerät „Yapaia Router“. Der Router spricht kein Protokoll; die Integration spricht es lokal für ihn (Beschreibung, Werte, Aktionen) und fragt ihn per JSON-RPC ab. Eingerichtet über *Integration hinzufügen → Yapaia → GL.iNet-Router*. |
 | **Vision** | Gerät „Yapaia Vision“ mit Kameras, Kanalwahl und Diagnose-Sensoren. |
+| **Guide** | Gerät „Yapaia Guide“: Navigationsbild als Kamera, Tempolimit (Schild + Karte), Wegweiser, eigene Spur, Schalter für Schilder- und Spurerkennung. Nutzt `navigation` (Go) und `kamera` (Vision). |
 | **Satellite** | ESPHome-Gerät; die Integration erkennt jeden Satelliten an der Projektkennung `yapaia.satellite` und meldet ihn als Instanz und Partner (Abschnitt 3). Beliebig viele. |
 
 ## 12. Festlegungen

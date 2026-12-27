@@ -1,0 +1,60 @@
+"""Add-on-Optionen (``/data/options.json``) mit vernünftigen Vorgaben."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+from dataclasses import dataclass, fields
+from pathlib import Path
+
+_LOGGER = logging.getLogger(__name__)
+
+DATA_DIR = Path(os.environ.get("YAPAIA_DATA", "/data"))
+APP_DIR = Path(os.environ.get("YAPAIA_APP", "/opt/yapaia"))
+VERSION = os.environ.get("YAPAIA_VERSION", "dev")
+
+
+@dataclass
+class Options:
+    # Bildquelle: "auto" = erste Kamera von Yapaia Vision (Partner), "vision:<n>"
+    # = Kamera n von Vision, eine MJPEG-URL oder ein Gerät wie /dev/video0.
+    kamera: str = "auto"
+    aufloesung: str = "1280x720"
+    bilder_pro_sekunde: int = 15
+    qualitaet: int = 80
+    # Kameramodell (Einbau hinter der Windschutzscheibe)
+    kamera_hoehe_m: float = 2.1
+    kamera_neigung_grad: float = 6.0
+    kamera_bildwinkel_grad: float = 60.0
+    kamera_versatz_m: float = 0.0
+    schildererkennung: bool = True
+    spurerkennung: bool = True
+    # So lange gilt ein erkanntes Tempolimit, wenn kein neues Schild kommt
+    kamera_tempolimit_m: int = 2000
+    # Demo-Fahrt statt Go (zum Ausprobieren ohne Fahrt); Sensoren melden dann nichts
+    demo: bool = False
+    install_integration: bool = True
+    log_level: str = "info"
+
+    @property
+    def groesse(self) -> tuple[int, int]:
+        try:
+            b, h = (int(x) for x in self.aufloesung.lower().split("x"))
+            return b, h
+        except ValueError:
+            return 1280, 720
+
+
+def load_options(pfad: Path | None = None) -> Options:
+    pfad = pfad or DATA_DIR / "options.json"
+    daten = {}
+    try:
+        daten = json.loads(pfad.read_text())
+    except (OSError, ValueError) as err:
+        _LOGGER.warning("Keine Optionen gelesen (%s) – nehme Vorgaben", err)
+    bekannt = {f.name for f in fields(Options)}
+    opts = Options(**{k: v for k, v in daten.items() if k in bekannt})
+    opts.bilder_pro_sekunde = max(1, min(30, int(opts.bilder_pro_sekunde)))
+    opts.qualitaet = max(30, min(95, int(opts.qualitaet)))
+    return opts

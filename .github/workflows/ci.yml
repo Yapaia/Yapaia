@@ -37,6 +37,7 @@ jobs:
       go_addon: ${{ steps.filter.outputs.go_addon }}
       beat: ${{ steps.filter.outputs.beat }}
       vision: ${{ steps.filter.outputs.vision }}
+      guide: ${{ steps.filter.outputs.guide }}
       satellite: ${{ steps.filter.outputs.satellite }}
       integration: ${{ steps.filter.outputs.integration }}
     steps:
@@ -72,6 +73,12 @@ jobs:
               - 'integration/custom_components/yapaia/**'
               - 'integration/tests/fixtures/vision_beschreibung.json'
               - '.github/workflows/vision.yml'
+            guide:
+              - *shared
+              - 'guide/**'
+              # Guides Image enthält die Integration
+              - 'integration/custom_components/yapaia/**'
+              - '.github/workflows/guide.yml'
             satellite:
               - *shared
               - 'satellite/**'
@@ -108,6 +115,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.vision == 'true' || github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/vision.yml
+
+  guide:
+    name: Guide
+    needs: changes
+    if: needs.changes.outputs.guide == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/guide.yml
 
   satellite:
     name: Satellite
@@ -153,7 +166,7 @@ jobs:
   gate:
     name: Gate
     if: always()
-    needs: [changes, secrets, go, go-addon, beat, vision, satellite, integration]
+    needs: [changes, secrets, go, go-addon, beat, vision, guide, satellite, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

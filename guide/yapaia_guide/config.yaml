@@ -1,0 +1,60 @@
+name: Yapaia Guide
+version: "0.1.0"
+slug: yapaia_guide
+description: >-
+  Abbiegehinweise im Live-Kamerabild (AR-Navigation) mit Spur- und
+  Schildererkennung; Navigationsdaten von Yapaia Go, Bild von Yapaia Vision.
+url: https://github.com/Yapaia/yapaia
+# Fertiges Image aus .github/workflows/images.yml -- der Supervisor zieht
+# `<image>:<version>` statt auf dem Gerät zu bauen.
+image: "ghcr.io/yapaia/yapaia-guide-{arch}"
+arch:
+  - aarch64
+  - amd64
+init: false
+ingress: true
+panel_icon: mdi:road-variant
+panel_title: Yapaia Guide
+# optional: eine Kamera direkt (z. B. /dev/video0) statt über Yapaia Vision
+video: true
+homeassistant_api: true
+hassio_api: true
+discovery:
+  - yapaia
+map:
+  - type: homeassistant_config
+    read_only: false
+ports:
+  8099/tcp: null
+ports_description:
+  8099/tcp: "Optional: Web-Oberfläche und MJPEG-Strom im lokalen Netz"
+options:
+  kamera: auto
+  aufloesung: "1280x720"
+  bilder_pro_sekunde: 15
+  qualitaet: 80
+  kamera_hoehe_m: 2.1
+  kamera_neigung_grad: 6.0
+  kamera_bildwinkel_grad: 60.0
+  kamera_versatz_m: 0.0
+  schildererkennung: true
+  spurerkennung: true
+  kamera_tempolimit_m: 2000
+  demo: false
+  install_integration: true
+  log_level: info
+schema:
+  kamera: str
+  aufloesung: match(^[0-9]{3,4}x[0-9]{3,4}$)
+  bilder_pro_sekunde: int(1,30)
+  qualitaet: int(30,95)
+  kamera_hoehe_m: float(0.5,4)
+  kamera_neigung_grad: float(-10,30)
+  kamera_bildwinkel_grad: float(30,170)
+  kamera_versatz_m: float(-2,2)
+  schildererkennung: bool
+  spurerkennung: bool
+  kamera_tempolimit_m: int(200,20000)
+  demo: bool
+  install_integration: bool
+  log_level: list(debug|info|warning|error)

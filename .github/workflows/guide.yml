@@ -1,0 +1,68 @@
+name: Guide
+
+on:
+  workflow_call: {}
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: guide
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+      - run: pip install aiohttp pytest numpy opencv-python-headless pillow pyyaml
+      - run: pytest -q tests
+
+  lint-addon:
+    name: Add-on-Linter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: frenck/action-addon-linter@v2
+        with:
+          path: "./guide/yapaia_guide"
+
+  build:
+    name: Add-on-Image bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: tests
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build add-on image (amd64)
+        run: |
+          docker build \
+            --build-context yapaia-integration=../integration/custom_components \
+            --build-arg BUILD_FROM=ghcr.io/home-assistant/amd64-base-debian:bookworm \
+            --build-arg BUILD_VERSION=ci \
+            -t yapaia-guide:ci yapaia_guide
+      # Ohne Kamera und Go: Demo-Fahrt -- echtes OpenCV, echte Erkennung, echte JPEGs.
+      - name: Smoke test (Demo-Fahrt)
+        run: |
+          mkdir -p /tmp/guide
+          echo '{"demo": true}' > /tmp/guide/options.json
+          docker run -d --name guide --entrypoint "" -e YAPAIA_DATA=/data -v /tmp/guide:/data -p 8099:8099 \
+            yapaia-guide:ci python3 -m yapaia
+          for i in $(seq 1 30); do curl -sf http://localhost:8099/api/status > /dev/null && break; sleep 1; done
+          sleep 3
+          curl -sf http://localhost:8099/api/status | python3 -m json.tool
+          curl -sf -o /tmp/g.jpg http://localhost:8099/api/bild.jpg
+          python3 -c 'd=open("/tmp/g.jpg","rb").read(); assert d[:2]==b"\xff\xd8" and d[-2:]==b"\xff\xd9" and len(d)>5000, len(d); print("Bild:", len(d), "Bytes")'
+          # das Protokoll ist ohne Token zu
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8099/yapaia/v1/beschreibung)" = 401
+          docker logs guide
+          docker rm -f guide
+      - name: Integration im Image
+        run: |
+          docker run --rm --entrypoint "" yapaia-guide:ci \
+            python3 -c 'import json; print("Integration", json.load(open("/opt/yapaia/integration/yapaia/manifest.json"))["version"])'

@@ -47,7 +47,7 @@ def test_integration_uebersetzungen_vollstaendig() -> None:
         assert _platzhalter(s_en[k]) == _platzhalter(s_de[k]), k
 
 
-@pytest.mark.parametrize("addon", ["go/yapaia_go", "beat/yapaia_beat", "vision/yapaia_vision"])
+@pytest.mark.parametrize("addon", ["go/yapaia_go", "beat/yapaia_beat", "vision/yapaia_vision", "guide/yapaia_guide"])
 def test_addon_uebersetzungen_vollstaendig(addon: str) -> None:
     ordner = REPO / addon / "translations"
     de = _schluessel(yaml.safe_load((ordner / "de.yaml").read_text()))

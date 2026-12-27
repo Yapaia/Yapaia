@@ -1,0 +1,47 @@
+configuration:
+  kamera:
+    name: Kamera
+    description: '"auto" nimmt die erste Kamera von Yapaia Vision, "vision:2" Kamera 2, sonst eine MJPEG-URL
+      oder ein Gerät wie /dev/video0.'
+  aufloesung:
+    name: Auflösung
+    description: Größe des Navigationsbilds, z. B. 1280x720.
+  bilder_pro_sekunde:
+    name: Bilder pro Sekunde
+    description: Weniger Bilder sparen Rechenzeit. 15 reicht für flüssige Pfeile.
+  qualitaet:
+    name: JPEG-Qualität
+    description: Höher = schöner, aber mehr Daten fürs Display.
+  kamera_hoehe_m:
+    name: Kamerahöhe (m)
+    description: Höhe der Kamera über der Straße, z. B. 2,1 m hinter der Windschutzscheibe eines Kastenwagens.
+  kamera_neigung_grad:
+    name: Neigung (Grad)
+    description: Wie weit die Kamera nach unten schaut. Bestimmt, wo die Pfeile auf der Straße liegen.
+  kamera_bildwinkel_grad:
+    name: Bildwinkel (Grad)
+    description: 'Waagerechter Bildwinkel der Kamera (Logitech C510: etwa 60°).'
+  kamera_versatz_m:
+    name: Seitlicher Versatz (m)
+    description: Abstand der Kamera zur Fahrzeugmitte, rechts positiv.
+  schildererkennung:
+    name: Schildererkennung
+    description: Tempolimit-Schilder im Kamerabild erkennen. Auch als Schalter in Home Assistant.
+  spurerkennung:
+    name: Spurerkennung
+    description: Fahrspuren im Kamerabild erkennen – die Pfeile führen dann von der eigenen Spur zur richtigen.
+  kamera_tempolimit_m:
+    name: Tempolimit gilt (m)
+    description: So lange gilt ein erkanntes Schild, wenn die Karte nichts Neues meldet.
+  demo:
+    name: Demo-Fahrt
+    description: Gezeichnete Autobahnfahrt statt echter Navigation – zum Ausprobieren. Sensoren melden
+      dann nichts.
+  install_integration:
+    name: Integration installieren
+    description: Bringt die Yapaia-Integration nach Home Assistant mit bzw. aktualisiert sie.
+  log_level:
+    name: Protokoll
+    description: Wie ausführlich das Add-on protokolliert.
+network:
+  8099/tcp: 'Optional: Web-Oberfläche und MJPEG-Strom im lokalen Netz'

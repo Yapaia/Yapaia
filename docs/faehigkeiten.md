@@ -15,6 +15,8 @@ Modulnamens.
 | `mobilfunk.sim_wechsel` | Router | SIM 1/2 umschalten per Aktion `yapaia.router_sim_waehlen` (`sim`); Ergebnis über die Ereignisse `sim_gewechselt` / `sim_wechsel_fehlgeschlagen`. |
 | `wlan.repeater` | Router | Router als Repeater an einem fremden WLAN: suchen, verbinden, trennen per `yapaia.router_wlan_suchen`, `…_wlan_verbinden` (`ssid`, optional `passwort`, `bssid`, `merken`), `…_wlan_trennen`; Anmeldung im Browser (Captive Portal) als Sensor `…_wlan_anmeldung`. |
 | `kamera` | Vision | Kameras als Entitäten `camera.yapaia_vision_kamera_<n>`; Kanal wählen per `yapaia.vision_kanal_waehlen` (`kanal`: Name oder Nummer). |
+| `guide.bild` | Guide | Navigationsbild mit Abbiegehinweisen als `camera.yapaia_guide_bild`; Wegweiser und eigene Spur als Sensoren `sensor.yapaia_guide_wegweiser`, `…_spur`. |
+| `tempolimit` | Guide | Tempolimit aus Schild (Kamera) und Karte (Go) zusammengeführt: `sensor.yapaia_guide_tempolimit` (Attribut `tempolimit_quelle`: `kamera`/`karte`), fürs Fahrzeug `…_tempolimit_fahrzeug`. |
 | `sprache.eingabe` | Satellite | Mikrofon für den Home-Assistant-Sprachassistenten. |
 | `sprache.ausgabe` | Satellite | Lautsprecher als Mediaplayer (Ansagen per `tts.speak`). |
 
@@ -59,6 +61,20 @@ Modulnamens.
 - **Zustände:** `…yapaia_router_internet` (Internet über WLAN, Mobilfunk, Kabel
   oder Tethering), `…_wlan_signal`, `…_wlan_anmeldung` (`an`, wenn das WLAN
   eine Anmeldung im Browser verlangt).
+
+## `guide.bild` und `tempolimit`
+
+- **Entitäten:** siehe Tabelle; Schalter `switch.yapaia_guide_schildererkennung`
+  und `…_spurerkennung` (Aktionen `yapaia.guide_schildererkennung` /
+  `…_spurerkennung`, Feld `wert`).
+- **Guide nutzt dafür:** `navigation` (liest von Go `GET /api/v1/navigation/state`,
+  `/api/v1/position`, `/api/v1/routes/{id}`; dazu die Entitäten
+  `sensor.yapaia_go_land`, `…_tempolimit`, `…_tempolimit_fahrzeug`) und
+  `kamera` (den Strom der Kamera aus der Beschreibung des Partners,
+  `plattform: camera` → `stream`, mit dessen Token).
+- **Tempolimit:** Ein erkanntes Schild gilt, bis die eingestellte Strecke
+  gefahren ist oder die Karte danach einen neuen Abschnitt meldet; sonst gilt
+  die Karte. Fürs Fahrzeug zusätzlich das Minimum mit Gos Fahrzeug-Tempolimit.
 
 ## `kamera`
 
