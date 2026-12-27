@@ -84,6 +84,16 @@ Modulnamens.
 - **Aufruf:** `yapaia.vision_kanal_waehlen` (`kanal`: Name wie
   „Rückfahrkamera“ oder Nummer). Teilen sich Kanäle einen Grabber, läuft nur
   der gewählte live; die anderen zeigen ihr letztes Bild.
+- **Einstellungen je Kanal** (Kategorie `config`): `text.…_kamera_<n>_name`,
+  `select.…_kamera_<n>_quelle` („Gerät · Eingang“ oder „automatisch“),
+  `select.…_kamera_<n>_aufloesung` (Optionen aus den Fähigkeiten des Geräts),
+  `number.…_kamera_<n>_fps` (1–30) sowie – nur bei Geräten mit Fernsehnormen –
+  `select.…_kamera_<n>_norm` (PAL/NTSC/SECAM) und
+  `switch.…_kamera_<n>_entflechten`. Jede Entität ruft die gleichnamige
+  Aktion `kamera_<n>_<einstellung>` mit `wert`; den neuen Zustand meldet Vision
+  über die Live-Verbindung. Ändern sich Name oder Quelle, folgt
+  `beschreibung_geaendert`. Diagnose: `sensor.…_geraete` (Attribut
+  `geraete_liste`: Name, Pfad, Eingänge, Auflösungen, Normen).
 
 ## `sprache.ausgabe`
 

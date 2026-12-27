@@ -39,6 +39,9 @@ class Geraet:
     # Ob der Treiber Fernsehnormen kennt (PAL/NTSC). Webcams (uvcvideo) nicht
     # -- dort darf ffmpeg keine setzen wollen, sonst bricht es ab.
     normen: bool = False
+    # Bildgrößen „BxH“ (größte zuerst), wenn der Treiber sie nennt -- bei
+    # Webcams aus `--list-formats-ext`. Leer: es gelten `aufloesungen()`.
+    groessen: list[str] = field(default_factory=list)
 
     @property
     def beschreibung(self) -> str:
@@ -78,6 +81,32 @@ def eingaenge_aus(text: str) -> list[str]:
     return [m.group(1).strip() for m in re.finditer(r"^\s*Name\s*:\s*(.+)$", text, re.M)]
 
 
+def groessen_aus(text: str) -> list[str]:
+    """Die Bildgrößen („BxH“, größte zuerst, ohne Doppelte) aus
+    `v4l2-ctl --list-formats-ext`. Feste Größen (`Discrete`) zählen alle;
+    bei `Stepwise` nur kleinste und größte. Ohne Seiteneffekte."""
+    gefunden: dict[str, int] = {}
+    for m in re.finditer(r"Size:\s*(?:Discrete\s+(\d+)x(\d+)|Stepwise\s+(\d+)x(\d+)\s*-\s*(\d+)x(\d+))", text):
+        paare = [(m.group(1), m.group(2))] if m.group(1) else [(m.group(3), m.group(4)), (m.group(5), m.group(6))]
+        for b, h in paare:
+            gefunden[f"{int(b)}x{int(h)}"] = int(b) * int(h)
+    return sorted(gefunden, key=lambda g: (-gefunden[g], g))
+
+
+PAL_GROESSEN = ["720x576", "704x576", "640x480", "352x288", "320x240"]
+NTSC_GROESSEN = ["720x480", "704x480", "640x480", "352x240", "320x240"]
+
+
+def aufloesungen(geraet: Geraet | None, norm: str = "PAL") -> list[str]:
+    """Die wählbaren Auflösungen für ein Gerät: die gemeldeten, sonst die
+    üblichen Größen der Fernsehnorm (analoger Grabber) bzw. ein Standardsatz."""
+    if geraet is not None and geraet.groessen:
+        return list(geraet.groessen)
+    if geraet is None or geraet.normen:
+        return list(NTSC_GROESSEN if norm == "NTSC" else PAL_GROESSEN)
+    return ["1280x720", "800x600", "640x480", "352x288", "320x240"]
+
+
 def geraete() -> list[Geraet]:
     """Alle Bild-Aufnahmegeräte, nach Nummer sortiert."""
     raus: list[Geraet] = []
@@ -86,13 +115,17 @@ def geraete() -> list[Geraet]:
         info = _v4l2(pfad, "--info")
         if not ist_aufnahme(info):
             continue
+        normen = bool(re.search(r"^\s*Name\s*:", _v4l2(pfad, "--list-standards"), re.M))
         raus.append(
             Geraet(
                 pfad=pfad,
                 treiber=_feld(info, "Driver name"),
                 karte=_feld(info, "Card type"),
                 eingaenge=eingaenge_aus(_v4l2(pfad, "--list-inputs")) or ["Eingang 1"],
-                normen=bool(re.search(r"^\s*Name\s*:", _v4l2(pfad, "--list-standards"), re.M)),
+                normen=normen,
+                # Analoge Grabber melden nur, was der Chip kann; die Größen dort
+                # bestimmt die Norm (`aufloesungen`).
+                groessen=[] if normen else groessen_aus(_v4l2(pfad, "--list-formats-ext")),
             )
         )
     return raus
@@ -159,3 +192,15 @@ def zuordnen(opts: Options, gefunden: list[Geraet]) -> tuple[dict[int, Quelle], 
             continue
         raus[k.nummer] = Quelle(g.pfad, eingang)
     return raus, hinweise
+
+
+def quell_name(g: Geraet, eingang: int) -> str:
+    """Die Anzeige „Gerät · Eingang“ in der Quellen-Auswahl."""
+    name = g.karte or g.treiber or g.pfad
+    ein = g.eingaenge[eingang] if 0 <= eingang < len(g.eingaenge) else f"Eingang {eingang + 1}"
+    return f"{name} ({g.pfad}) · {ein}"
+
+
+def quell_optionen(gefunden: list[Geraet]) -> dict[str, Quelle]:
+    """Anzeige → Quelle für alle Eingänge aller gefundenen Geräte."""
+    return {quell_name(g, i): Quelle(g.pfad, i) for g in gefunden for i in range(len(g.eingaenge) or 1)}

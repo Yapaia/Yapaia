@@ -25,6 +25,14 @@ WERTE = {
     "meldung": None,
     **{f"kamera_{n}_gewaehlt": n == 1 for n in range(1, 5)},
     **{f"kamera_{n}_live": n == 1 for n in range(1, 5)},
+    "quelle_optionen": ["automatisch"],
+    "geraete": 1,
+    "geraete_liste": [{"name": "usbtv", "pfad": "/dev/video0", "normen": True}],
+    **{f"kamera_{n}_name": f"Kamera {n}" for n in range(1, 5)},
+    **{f"kamera_{n}_quelle": "automatisch" for n in range(1, 5)},
+    **{f"kamera_{n}_aufloesung": "720x576" for n in range(1, 5)},
+    **{f"kamera_{n}_aufloesung_optionen": ["720x576", "640x480"] for n in range(1, 5)},
+    **{f"kamera_{n}_fps": 25 for n in range(1, 5)},
 }
 
 JPEG = b"\xff\xd8 rueckfahrkamera \xff\xd9"
@@ -55,3 +63,23 @@ async def test_kameras_mit_bild_und_kanalwahl(hass: HomeAssistant, modul_fabrik)
         "select", "select_option", {"entity_id": "select.yapaia_vision_kanal", "option": "Kamera 2"}, blocking=True
     )
     assert m.aufrufe[-1] == ("kanal_waehlen", {"wert": "Kamera 2"})
+
+
+async def test_einstellungen_je_kamera(hass: HomeAssistant, modul_fabrik) -> None:
+    m = await modul_fabrik(VISION, dict(WERTE))
+    await einrichten(hass, m, "Yapaia Vision")
+
+    aufl = hass.states.get("select.yapaia_vision_kamera_1_aufloesung")
+    assert aufl.state == "720x576" and aufl.attributes["options"] == ["720x576", "640x480"]
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": "select.yapaia_vision_kamera_1_aufloesung", "option": "640x480"}, blocking=True
+    )
+    assert m.aufrufe[-1] == ("kamera_1_aufloesung", {"wert": "640x480"})
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": "number.yapaia_vision_kamera_2_fps", "value": 10}, blocking=True
+    )
+    assert m.aufrufe[-1] == ("kamera_2_fps", {"wert": 10.0})
+    await hass.services.async_call(
+        "text", "set_value", {"entity_id": "text.yapaia_vision_kamera_1_name", "value": "Heck"}, blocking=True
+    )
+    assert m.aufrufe[-1] == ("kamera_1_name", {"wert": "Heck"})

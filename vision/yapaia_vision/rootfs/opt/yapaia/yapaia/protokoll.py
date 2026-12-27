@@ -13,6 +13,7 @@ import contextlib
 import hashlib
 import json
 import logging
+import re
 import secrets
 import uuid
 from pathlib import Path
@@ -20,7 +21,7 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
-from .config import DATA_DIR, VERSION
+from .config import DATA_DIR, NORMEN, VERSION
 from .texte import t, uebersetzen
 from .vision import Vision
 
@@ -53,6 +54,58 @@ class Identitaet:
                 self.pfad.chmod(0o600)
 
 
+# Einstellungen je Kanal: Schlüssel, Plattform, Namen (de, en), Symbol, Feldtyp der Aktion.
+EINSTELLUNGEN = [
+    ("name", "text", "Name", "Name", "mdi:rename-box", "text"),
+    ("quelle", "select", "Quelle", "Source", "mdi:video-input-component", "text"),
+    ("aufloesung", "select", "Auflösung", "Resolution", "mdi:image-size-select-large", "text"),
+    ("fps", "number", "Bildrate", "Frame rate", "mdi:speedometer", "zahl"),
+    ("norm", "select", "Fernsehnorm", "TV standard", "mdi:television-classic", "text"),
+    ("entflechten", "switch", "Halbbilder entflechten", "Deinterlace", "mdi:format-line-spacing", "bool"),
+]
+AKTIONS_NAMEN = {e[0] for e in EINSTELLUNGEN}
+
+
+def _einstellungen(k: Any, vision: Vision) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Die Einstellungs-Entitäten und -Aktionen eines Kanals. Norm und
+    Entflechten gibt es nur, wenn das zugewiesene Gerät Fernsehnormen kennt."""
+    normen = vision.hat_normen(k.nummer)
+    entitaeten: list[dict[str, Any]] = []
+    aktionen: list[dict[str, Any]] = []
+    for feld, plattform, de, en, symbol, typ in EINSTELLUNGEN:
+        if feld in ("norm", "entflechten") and not normen:
+            continue
+        schluessel = f"kamera_{k.nummer}_{feld}"
+        e: dict[str, Any] = {
+            "schluessel": schluessel,
+            "plattform": plattform,
+            "name": {"de": f"{k.name} {de}", "en": f"{k.name} {en}"},
+            "symbol": symbol,
+            "kategorie": "config",
+        }
+        if plattform == "select":
+            if feld == "norm":
+                e["optionen"] = list(NORMEN)
+            else:
+                e["optionen_aus"] = f"{schluessel}_optionen" if feld == "aufloesung" else "quelle_optionen"
+        elif plattform == "number":
+            e.update(min=1, max=30, schritt=1, einheit="fps")
+        e["aktion"] = schluessel
+        entitaeten.append(e)
+        aktionen.append(
+            {
+                "name": schluessel,
+                "titel": {"de": f"{k.name}: {de}", "en": f"{k.name}: {en}"},
+                "beschreibung": {
+                    "de": f"Stellt „{de}“ für Kanal {k.nummer} ein; gilt sofort und bleibt gespeichert.",
+                    "en": f"Sets “{en}” for channel {k.nummer}; applies immediately and is stored.",
+                },
+                "felder": {"wert": {"typ": typ, "pflicht": True, "titel": {"de": de, "en": en}}},
+            }
+        )
+    return entitaeten, aktionen
+
+
 def beschreibung(ident: Identitaet, vision: Vision) -> dict[str, Any]:
     entitaeten: list[dict[str, Any]] = []
     for k in vision.opts.kanaele:
@@ -80,7 +133,30 @@ def beschreibung(ident: Identitaet, vision: Vision) -> dict[str, Any]:
                 "aktion": "kanal_waehlen",
             }
         )
+    aktionen = [
+        {
+            "name": "kanal_waehlen",
+            "titel": {"de": "Kanal wählen", "en": "Select channel"},
+            "beschreibung": {
+                "de": "Schaltet den Grabber auf diesen Kanal (Name oder Nummer), z. B. „Rückfahrkamera“.",
+                "en": "Switches the grabber to this channel (name or number).",
+            },
+            "felder": {"kanal": {"typ": "text", "pflicht": True, "titel": {"de": "Kanal", "en": "Channel"}}},
+        }
+    ]
+    for k in vision.opts.kanaele:
+        e, a = _einstellungen(k, vision)
+        entitaeten += e
+        aktionen += a
     entitaeten += [
+        {
+            "schluessel": "geraete",
+            "plattform": "sensor",
+            "name": {"de": "Geräte", "en": "Devices"},
+            "symbol": "mdi:video-input-component",
+            "kategorie": "diagnostic",
+            "attribute": ["geraete_liste"],
+        },
         {
             "schluessel": "aufnahme",
             "plattform": "binary_sensor",
@@ -112,17 +188,7 @@ def beschreibung(ident: Identitaet, vision: Vision) -> dict[str, Any]:
         "hersteller": "Yapaia",
         "faehigkeiten": FAEHIGKEITEN,
         "entitaeten": entitaeten,
-        "aktionen": [
-            {
-                "name": "kanal_waehlen",
-                "titel": {"de": "Kanal wählen", "en": "Select channel"},
-                "beschreibung": {
-                    "de": "Schaltet den Grabber auf diesen Kanal (Name oder Nummer), z. B. „Rückfahrkamera“.",
-                    "en": "Switches the grabber to this channel (name or number).",
-                },
-                "felder": {"kanal": {"typ": "text", "pflicht": True, "titel": {"de": "Kanal", "en": "Channel"}}},
-            }
-        ],
+        "aktionen": aktionen,
         "ereignisse": [],
     }
 
@@ -163,9 +229,31 @@ def zustand(vision: Vision, sprache: Any = None) -> dict[str, Any]:
         "meldung": next((k["fehler"] for k in st["kanaele"] if k["fehler"]), None)
         or (st["hinweise"][0] if st["hinweise"] else None),
     }
+    werte["geraete"] = len(st["geraete"])
+    werte["geraete_liste"] = [
+        {
+            "name": " · ".join(dict.fromkeys(x for x in (g["karte"], g["treiber"]) if x)) or g["pfad"],
+            "pfad": g["pfad"],
+            "eingaenge": g["eingaenge"],
+            "aufloesungen": g["aufloesungen"],
+            "normen": g["normen"],
+        }
+        for g in st["geraete"]
+    ]
+    werte["quelle_optionen"] = list(vision.quell_optionen(sprache))
     for k in st["kanaele"]:
-        werte[f"kamera_{k['nummer']}_gewaehlt"] = k["gewaehlt"]
-        werte[f"kamera_{k['nummer']}_live"] = k["live"]
+        n = k["nummer"]
+        kanal = next(x for x in vision.opts.kanaele if x.nummer == n)
+        werte[f"kamera_{n}_gewaehlt"] = k["gewaehlt"]
+        werte[f"kamera_{n}_live"] = k["live"]
+        werte[f"kamera_{n}_name"] = k["name"]
+        werte[f"kamera_{n}_quelle"] = vision.quell_anzeige(kanal, sprache)
+        werte[f"kamera_{n}_aufloesung"] = k["aufloesung"]
+        werte[f"kamera_{n}_aufloesung_optionen"] = vision.aufloesungen(kanal)
+        werte[f"kamera_{n}_fps"] = k["fps"]
+        if k["norm"] is not None:
+            werte[f"kamera_{n}_norm"] = k["norm"]
+            werte[f"kamera_{n}_entflechten"] = k["entflechten"]
     return werte
 
 
@@ -189,7 +277,7 @@ async def _live(request: web.Request) -> web.WebSocketResponse:
     queue = vision.abonnieren()
     letzter = zustand(vision, request.app)
     await ws.send_str(json.dumps({"typ": "zustand", "werte": letzter}, ensure_ascii=False))
-    if request.app["yapaia_beschreibung_neu"]:
+    if request.app["yapaia_beschreibung_neu"] or beschreibung_neu(request.app["yapaia_identitaet"], vision):
         # einmal: die Integration lädt daraufhin neu und verbindet sich wieder
         request.app["yapaia_beschreibung_neu"] = False
         await ws.send_str(json.dumps({"typ": "beschreibung_geaendert"}))
@@ -203,6 +291,10 @@ async def _live(request: web.Request) -> web.WebSocketResponse:
             if diff:
                 letzter = neu
                 await ws.send_str(json.dumps({"typ": "zustand", "werte": diff}, ensure_ascii=False))
+            # Name oder Quelle eines Kanals geändert: Entitäten (Name, Norm,
+            # Entflechten) stimmen nicht mehr, die Integration soll neu lesen.
+            if beschreibung_neu(request.app["yapaia_identitaet"], vision):
+                await ws.send_str(json.dumps({"typ": "beschreibung_geaendert"}))
 
     task = asyncio.create_task(senden())
     try:
@@ -217,6 +309,18 @@ async def _live(request: web.Request) -> web.WebSocketResponse:
 
 async def _aktion(request: web.Request) -> web.Response:
     name = request.match_info["name"]
+    einstellung = re.fullmatch(r"kamera_(\d+)_(\w+)", name)
+    if einstellung and einstellung.group(2) in AKTIONS_NAMEN:
+        try:
+            daten = await request.json()
+        except ValueError:
+            daten = None
+        wert = daten.get("wert") if isinstance(daten, dict) else None
+        try:
+            k = await request.app["vision"].einstellen(einstellung.group(1), einstellung.group(2), wert)
+        except ValueError as err:
+            return web.json_response({"ok": False, "fehler": uebersetzen(err.args[0], request.app) if err.args else str(err)}, status=400)
+        return web.json_response({"ok": True, "ergebnis": {"kanal": k.name}})
     if name != "kanal_waehlen":
         return web.json_response({"ok": False, "fehler": t(request.app, "aktion_unbekannt", name=name)}, status=404)
     try:

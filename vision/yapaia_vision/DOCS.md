@@ -55,6 +55,26 @@ Die Zuordnung zu den Eingängen geschieht von selbst:
 Passt das nicht, am Kanal `geraet` (z. B. `/dev/video0`) und `eingang` (ab 0)
 eintragen.
 
+## Einstellungen je Kamera
+
+Im Gerät **Yapaia Vision** (Bereich **Konfiguration**) gibt es je Kanal n:
+
+- `text.yapaia_vision_kamera_n_name` – Anzeigename der Kamera
+- `select.yapaia_vision_kamera_n_quelle` – welches Gerät und welcher Eingang
+  („automatisch“ oder z. B. „C510 (/dev/video0) · Camera 1“)
+- `select.yapaia_vision_kamera_n_aufloesung` – die Größen, die das Gerät
+  kann (bei Webcams aus `v4l2-ctl --list-formats-ext`)
+- `number.yapaia_vision_kamera_n_fps` – Bildrate 1–30
+- `select.yapaia_vision_kamera_n_norm` und
+  `switch.yapaia_vision_kamera_n_entflechten` – nur bei analogen Grabbern
+  (Geräte mit Fernsehnormen), nicht bei Webcams
+
+Jede Änderung gilt sofort (die Aufnahme startet mit den neuen Werten neu) und
+bleibt gespeichert (`/data/kameras.json`). Was dort nicht steht, gilt aus den
+Add-on-Optionen unten. `sensor.yapaia_vision_geraete` (Diagnose) listet in
+seinen Attributen, was jedes gefundene Gerät kann: Name, Eingänge,
+Auflösungen, ob es Normen kennt.
+
 ## Umschalten
 
 - `select.yapaia_vision_kanal` – z. B. in einer Automation beim Einlegen des
@@ -81,6 +101,8 @@ eintragen.
 | `select.yapaia_vision_kanal` | Der Kanal, der gerade live läuft (wenn sich Kanäle einen Grabber teilen) |
 | `binary_sensor.yapaia_vision_aufnahme` | Ob gerade aufgenommen wird |
 | `select.yapaia_vision_design` | Design-Schema der Seite (oder „Wie gesamt“) |
+| `…_kamera_n_name`, `_quelle`, `_aufloesung`, `_fps`, `_norm`, `_entflechten` | Einstellungen je Kanal (siehe oben) |
+| `sensor.yapaia_vision_geraete` | Was die gefundenen Geräte können (Diagnose, Attribut `geraete_liste`) |
 | `sensor.yapaia_vision_geraet` | Der gefundene Grabber (Diagnose) |
 | `sensor.yapaia_vision_meldung` | Letzte Meldung des Add-ons, z. B. eine fehlende Firmware (Diagnose) |
 
@@ -97,8 +119,8 @@ Home Assistant.
 |---|---|
 | `testbild` | Testbild statt Grabber (siehe oben) |
 | `geraet` | `auto` oder ein Gerät wie `/dev/video0` |
-| `norm` | `PAL`, `NTSC` oder `SECAM` |
-| `aufloesung` | z. B. `720x576` (PAL) oder `720x480` (NTSC) |
+| `norm` | Vorgabe für alle Kanäle: `PAL`, `NTSC` oder `SECAM` |
+| `aufloesung` | Vorgabe, z. B. `720x576` (PAL) oder `720x480` (NTSC) |
 | `bilder_pro_sekunde` | 1–30 |
 | `qualitaet` | JPEG-Qualität, 2 = beste, 31 = kleinste Datenmenge |
 | `entflechten` | Halbbilder entflechten |
