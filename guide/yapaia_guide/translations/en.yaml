@@ -5,7 +5,11 @@ configuration:
       URL or a device like /dev/video0.'
   aufloesung:
     name: Resolution
-    description: Size of the navigation picture, e.g. 1280x720.
+    description: Size used for processing and detection, e.g. 1280x720. Keep at least 1280 wide for sign recognition.
+  ausgabe_aufloesung:
+    name: Output resolution
+    description: >-
+      Size of the picture sent to the display, e.g. 960x540. "wie_erkennung" = same as the resolution. Smaller saves CPU and data; signs and lanes are still detected at full resolution.
   bilder_pro_sekunde:
     name: Frames per second
     description: Fewer frames save CPU. 15 is enough for smooth arrows.

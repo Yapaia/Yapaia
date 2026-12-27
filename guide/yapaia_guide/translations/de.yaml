@@ -5,7 +5,11 @@ configuration:
       oder ein Gerät wie /dev/video0.'
   aufloesung:
     name: Auflösung
-    description: Größe des Navigationsbilds, z. B. 1280x720.
+    description: Größe, in der gerechnet und erkannt wird, z. B. 1280x720. Für die Schildererkennung nicht unter 1280 Breite.
+  ausgabe_aufloesung:
+    name: Ausgabe-Auflösung
+    description: >-
+      Größe des Bilds fürs Display, z. B. 960x540. "wie_erkennung" = wie die Auflösung. Kleiner spart Rechenzeit und Daten; Schilder und Spuren werden trotzdem in voller Auflösung erkannt.
   bilder_pro_sekunde:
     name: Bilder pro Sekunde
     description: Weniger Bilder sparen Rechenzeit. 15 reicht für flüssige Pfeile.

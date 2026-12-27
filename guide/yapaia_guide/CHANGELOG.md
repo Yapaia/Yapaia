@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.1
+
+- Neue Option **Ausgabe-Auflösung**: Das Bild fürs Display kann kleiner sein
+  als die Auflösung, in der erkannt wird, z. B. 960x540. Das spart Rechenzeit
+  und Daten zum Display. Schilder werden weiter in voller Auflösung gelesen.
+
 ## 0.1.0
 
 Erste Version von **Yapaia Guide**: Abbiegehinweise im Live-Kamerabild.
