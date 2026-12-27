@@ -28,6 +28,16 @@ jobs:
           cache: pip
           cache-dependency-path: integration/requirements-test.txt
       - run: pip install -r requirements-test.txt
+      # pip löst die Bluetooth-Pakete frei auf und nimmt dabei Versionen, die
+      # neuer sind als das gezogene Home Assistant (z. B. habluetooth 10.0.1
+      # zu HA 2026.10.4, das 7.1.2 festlegt) -- die Test-Fixtures passen dann
+      # nicht mehr. Deshalb auf die Versionen setzen, die DIESES HA festlegt.
+      - name: Bluetooth-Pakete auf die Versionen von Home Assistant setzen
+        run: |
+          HA=$(python -c 'from homeassistant.const import __version__; print(__version__)')
+          curl -sfL "https://raw.githubusercontent.com/home-assistant/core/$HA/homeassistant/package_constraints.txt" -o /tmp/ha-constraints.txt
+          grep -E '^(habluetooth|bleak|bleak-retry-connector|bluetooth-adapters|bluetooth-auto-recovery|bluetooth-data-tools)==' /tmp/ha-constraints.txt | tee /tmp/bt.txt
+          pip install -r /tmp/bt.txt
       - run: python -m pytest -q
 
   hassfest:
