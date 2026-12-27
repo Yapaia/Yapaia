@@ -17,6 +17,11 @@ APP_DIR = Path(os.environ.get("YAPAIA_APP", "/opt/yapaia"))
 VERSION = os.environ.get("YAPAIA_VERSION", "dev")
 
 
+AUFLOESUNG = re.compile(r"\d{2,4}x\d{2,4}")
+NORMEN = ["PAL", "NTSC", "SECAM"]
+KAMERAS_DATEI = "kameras.json"
+
+
 @dataclass
 class Kanal:
     """Ein Kamera-Eingang, so wie der Nutzer ihn benennt.
@@ -28,6 +33,12 @@ class Kanal:
     name: str
     geraet: str | None = None
     eingang: int | None = None
+    # Einstellungen je Kanal (aus `kameras.json`); `None` = die Vorgabe der
+    # Add-on-Optionen (`Options.norm` usw.) gilt.
+    aufloesung: str | None = None
+    bilder_pro_sekunde: int | None = None
+    norm: str | None = None
+    entflechten: bool | None = None
 
 
 @dataclass
@@ -60,6 +71,24 @@ class Options:
     def breite_hoehe(self) -> tuple[int, int]:
         m = re.fullmatch(r"(\d{2,4})x(\d{2,4})", self.aufloesung.strip())
         return (int(m.group(1)), int(m.group(2))) if m else (720, 576)
+
+    # ─── Werte je Kanal: die Einstellung des Kanals, sonst die Vorgabe ─────
+    def norm_von(self, k: Kanal | None) -> str:
+        return (k.norm if k and k.norm else None) or self.norm
+
+    def fps_von(self, k: Kanal | None) -> int:
+        return max(1, min(30, (k.bilder_pro_sekunde if k and k.bilder_pro_sekunde else None) or self.bilder_pro_sekunde))
+
+    def entflechten_von(self, k: Kanal | None) -> bool:
+        return k.entflechten if k is not None and k.entflechten is not None else self.entflechten
+
+    def aufloesung_von(self, k: Kanal | None) -> str:
+        text = (k.aufloesung if k and k.aufloesung else None) or self.aufloesung
+        return text if AUFLOESUNG.fullmatch(text.strip()) else "720x576"
+
+    def breite_hoehe_von(self, k: Kanal | None) -> tuple[int, int]:
+        b, h = self.aufloesung_von(k).strip().split("x")
+        return int(b), int(h)
 
 
 STANDARD_KANAELE = [Kanal(1, "Rückfahrkamera"), Kanal(2, "Kamera 2"), Kanal(3, "Kamera 3"), Kanal(4, "Kamera 4")]
@@ -103,3 +132,62 @@ def load_options(pfad: Path | None = None) -> Options:
                 _LOGGER.warning("Ungültiger Wert für %s: %r", name, raw[name])
     opts.kanaele = _kanaele(raw.get("kanaele"))
     return opts
+
+
+# ─── Einstellungen je Kanal (kameras.json) ───────────────────────────────
+def _pfad(pfad: Path | None) -> Path:
+    return pfad or DATA_DIR / KAMERAS_DATEI
+
+
+def kameras_laden(opts: Options, pfad: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Die gespeicherten Überschreibungen auf `opts.kanaele` anwenden.
+
+    Schlüssel ist die Kanalnummer. Was nicht gespeichert ist, bleibt wie in
+    den Add-on-Optionen; Unbrauchbares wird übergangen. Gibt zurück, was
+    gespeichert war (für `kameras_speichern`)."""
+    try:
+        raw = json.loads(_pfad(pfad).read_text())
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as err:
+        _LOGGER.error("%s nicht lesbar: %s", _pfad(pfad), err)
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    gespeichert: dict[str, dict[str, Any]] = {}
+    for k in opts.kanaele:
+        e = raw.get(str(k.nummer))
+        if not isinstance(e, dict):
+            continue
+        gespeichert[str(k.nummer)] = e
+        name = str(e.get("name") or "").strip()
+        if name:
+            k.name = name
+        if "quelle" in e:
+            q = e["quelle"]
+            if isinstance(q, dict) and isinstance(q.get("geraet"), str) and isinstance(q.get("eingang"), int):
+                k.geraet, k.eingang = q["geraet"], max(0, q["eingang"])
+            elif q is None:  # ausdrücklich „automatisch“
+                k.geraet = k.eingang = None
+        if isinstance(e.get("aufloesung"), str) and AUFLOESUNG.fullmatch(e["aufloesung"]):
+            k.aufloesung = e["aufloesung"]
+        fps = e.get("fps")
+        if isinstance(fps, (int, float)) and not isinstance(fps, bool) and 1 <= fps <= 30:
+            k.bilder_pro_sekunde = int(fps)
+        if e.get("norm") in NORMEN:
+            k.norm = e["norm"]
+        if isinstance(e.get("entflechten"), bool):
+            k.entflechten = e["entflechten"]
+    return gespeichert
+
+
+def kameras_speichern(daten: dict[str, dict[str, Any]], pfad: Path | None = None) -> None:
+    """`daten` (Kanalnummer → nur die geänderten Einstellungen) nach `kameras.json`."""
+    ziel = _pfad(pfad)
+    try:
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        tmp = ziel.with_suffix(".tmp")
+        tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1))
+        tmp.replace(ziel)
+    except OSError as err:
+        _LOGGER.error("%s nicht speicherbar: %s", ziel, err)

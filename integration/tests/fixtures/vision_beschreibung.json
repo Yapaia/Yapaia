@@ -81,6 +81,219 @@
       "aktion": "kanal_waehlen"
     },
     {
+      "schluessel": "kamera_1_name",
+      "plattform": "text",
+      "name": {
+        "de": "Rückfahrkamera Name",
+        "en": "Rückfahrkamera Name"
+      },
+      "symbol": "mdi:rename-box",
+      "kategorie": "config",
+      "aktion": "kamera_1_name"
+    },
+    {
+      "schluessel": "kamera_1_quelle",
+      "plattform": "select",
+      "name": {
+        "de": "Rückfahrkamera Quelle",
+        "en": "Rückfahrkamera Source"
+      },
+      "symbol": "mdi:video-input-component",
+      "kategorie": "config",
+      "optionen_aus": "quelle_optionen",
+      "aktion": "kamera_1_quelle"
+    },
+    {
+      "schluessel": "kamera_1_aufloesung",
+      "plattform": "select",
+      "name": {
+        "de": "Rückfahrkamera Auflösung",
+        "en": "Rückfahrkamera Resolution"
+      },
+      "symbol": "mdi:image-size-select-large",
+      "kategorie": "config",
+      "optionen_aus": "kamera_1_aufloesung_optionen",
+      "aktion": "kamera_1_aufloesung"
+    },
+    {
+      "schluessel": "kamera_1_fps",
+      "plattform": "number",
+      "name": {
+        "de": "Rückfahrkamera Bildrate",
+        "en": "Rückfahrkamera Frame rate"
+      },
+      "symbol": "mdi:speedometer",
+      "kategorie": "config",
+      "min": 1,
+      "max": 30,
+      "schritt": 1,
+      "einheit": "fps",
+      "aktion": "kamera_1_fps"
+    },
+    {
+      "schluessel": "kamera_2_name",
+      "plattform": "text",
+      "name": {
+        "de": "Kamera 2 Name",
+        "en": "Kamera 2 Name"
+      },
+      "symbol": "mdi:rename-box",
+      "kategorie": "config",
+      "aktion": "kamera_2_name"
+    },
+    {
+      "schluessel": "kamera_2_quelle",
+      "plattform": "select",
+      "name": {
+        "de": "Kamera 2 Quelle",
+        "en": "Kamera 2 Source"
+      },
+      "symbol": "mdi:video-input-component",
+      "kategorie": "config",
+      "optionen_aus": "quelle_optionen",
+      "aktion": "kamera_2_quelle"
+    },
+    {
+      "schluessel": "kamera_2_aufloesung",
+      "plattform": "select",
+      "name": {
+        "de": "Kamera 2 Auflösung",
+        "en": "Kamera 2 Resolution"
+      },
+      "symbol": "mdi:image-size-select-large",
+      "kategorie": "config",
+      "optionen_aus": "kamera_2_aufloesung_optionen",
+      "aktion": "kamera_2_aufloesung"
+    },
+    {
+      "schluessel": "kamera_2_fps",
+      "plattform": "number",
+      "name": {
+        "de": "Kamera 2 Bildrate",
+        "en": "Kamera 2 Frame rate"
+      },
+      "symbol": "mdi:speedometer",
+      "kategorie": "config",
+      "min": 1,
+      "max": 30,
+      "schritt": 1,
+      "einheit": "fps",
+      "aktion": "kamera_2_fps"
+    },
+    {
+      "schluessel": "kamera_3_name",
+      "plattform": "text",
+      "name": {
+        "de": "Kamera 3 Name",
+        "en": "Kamera 3 Name"
+      },
+      "symbol": "mdi:rename-box",
+      "kategorie": "config",
+      "aktion": "kamera_3_name"
+    },
+    {
+      "schluessel": "kamera_3_quelle",
+      "plattform": "select",
+      "name": {
+        "de": "Kamera 3 Quelle",
+        "en": "Kamera 3 Source"
+      },
+      "symbol": "mdi:video-input-component",
+      "kategorie": "config",
+      "optionen_aus": "quelle_optionen",
+      "aktion": "kamera_3_quelle"
+    },
+    {
+      "schluessel": "kamera_3_aufloesung",
+      "plattform": "select",
+      "name": {
+        "de": "Kamera 3 Auflösung",
+        "en": "Kamera 3 Resolution"
+      },
+      "symbol": "mdi:image-size-select-large",
+      "kategorie": "config",
+      "optionen_aus": "kamera_3_aufloesung_optionen",
+      "aktion": "kamera_3_aufloesung"
+    },
+    {
+      "schluessel": "kamera_3_fps",
+      "plattform": "number",
+      "name": {
+        "de": "Kamera 3 Bildrate",
+        "en": "Kamera 3 Frame rate"
+      },
+      "symbol": "mdi:speedometer",
+      "kategorie": "config",
+      "min": 1,
+      "max": 30,
+      "schritt": 1,
+      "einheit": "fps",
+      "aktion": "kamera_3_fps"
+    },
+    {
+      "schluessel": "kamera_4_name",
+      "plattform": "text",
+      "name": {
+        "de": "Kamera 4 Name",
+        "en": "Kamera 4 Name"
+      },
+      "symbol": "mdi:rename-box",
+      "kategorie": "config",
+      "aktion": "kamera_4_name"
+    },
+    {
+      "schluessel": "kamera_4_quelle",
+      "plattform": "select",
+      "name": {
+        "de": "Kamera 4 Quelle",
+        "en": "Kamera 4 Source"
+      },
+      "symbol": "mdi:video-input-component",
+      "kategorie": "config",
+      "optionen_aus": "quelle_optionen",
+      "aktion": "kamera_4_quelle"
+    },
+    {
+      "schluessel": "kamera_4_aufloesung",
+      "plattform": "select",
+      "name": {
+        "de": "Kamera 4 Auflösung",
+        "en": "Kamera 4 Resolution"
+      },
+      "symbol": "mdi:image-size-select-large",
+      "kategorie": "config",
+      "optionen_aus": "kamera_4_aufloesung_optionen",
+      "aktion": "kamera_4_aufloesung"
+    },
+    {
+      "schluessel": "kamera_4_fps",
+      "plattform": "number",
+      "name": {
+        "de": "Kamera 4 Bildrate",
+        "en": "Kamera 4 Frame rate"
+      },
+      "symbol": "mdi:speedometer",
+      "kategorie": "config",
+      "min": 1,
+      "max": 30,
+      "schritt": 1,
+      "einheit": "fps",
+      "aktion": "kamera_4_fps"
+    },
+    {
+      "schluessel": "geraete",
+      "plattform": "sensor",
+      "name": {
+        "de": "Geräte",
+        "en": "Devices"
+      },
+      "symbol": "mdi:video-input-component",
+      "kategorie": "diagnostic",
+      "attribute": [
+        "geraete_liste"
+      ]
+    },
+    {
       "schluessel": "aufnahme",
       "plattform": "binary_sensor",
       "name": {
@@ -129,6 +342,342 @@
           "titel": {
             "de": "Kanal",
             "en": "Channel"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_1_name",
+      "titel": {
+        "de": "Rückfahrkamera: Name",
+        "en": "Rückfahrkamera: Name"
+      },
+      "beschreibung": {
+        "de": "Stellt „Name“ für Kanal 1 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Name” for channel 1; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Name",
+            "en": "Name"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_1_quelle",
+      "titel": {
+        "de": "Rückfahrkamera: Quelle",
+        "en": "Rückfahrkamera: Source"
+      },
+      "beschreibung": {
+        "de": "Stellt „Quelle“ für Kanal 1 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Source” for channel 1; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Quelle",
+            "en": "Source"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_1_aufloesung",
+      "titel": {
+        "de": "Rückfahrkamera: Auflösung",
+        "en": "Rückfahrkamera: Resolution"
+      },
+      "beschreibung": {
+        "de": "Stellt „Auflösung“ für Kanal 1 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Resolution” for channel 1; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Auflösung",
+            "en": "Resolution"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_1_fps",
+      "titel": {
+        "de": "Rückfahrkamera: Bildrate",
+        "en": "Rückfahrkamera: Frame rate"
+      },
+      "beschreibung": {
+        "de": "Stellt „Bildrate“ für Kanal 1 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Frame rate” for channel 1; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "zahl",
+          "pflicht": true,
+          "titel": {
+            "de": "Bildrate",
+            "en": "Frame rate"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_2_name",
+      "titel": {
+        "de": "Kamera 2: Name",
+        "en": "Kamera 2: Name"
+      },
+      "beschreibung": {
+        "de": "Stellt „Name“ für Kanal 2 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Name” for channel 2; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Name",
+            "en": "Name"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_2_quelle",
+      "titel": {
+        "de": "Kamera 2: Quelle",
+        "en": "Kamera 2: Source"
+      },
+      "beschreibung": {
+        "de": "Stellt „Quelle“ für Kanal 2 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Source” for channel 2; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Quelle",
+            "en": "Source"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_2_aufloesung",
+      "titel": {
+        "de": "Kamera 2: Auflösung",
+        "en": "Kamera 2: Resolution"
+      },
+      "beschreibung": {
+        "de": "Stellt „Auflösung“ für Kanal 2 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Resolution” for channel 2; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Auflösung",
+            "en": "Resolution"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_2_fps",
+      "titel": {
+        "de": "Kamera 2: Bildrate",
+        "en": "Kamera 2: Frame rate"
+      },
+      "beschreibung": {
+        "de": "Stellt „Bildrate“ für Kanal 2 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Frame rate” for channel 2; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "zahl",
+          "pflicht": true,
+          "titel": {
+            "de": "Bildrate",
+            "en": "Frame rate"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_3_name",
+      "titel": {
+        "de": "Kamera 3: Name",
+        "en": "Kamera 3: Name"
+      },
+      "beschreibung": {
+        "de": "Stellt „Name“ für Kanal 3 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Name” for channel 3; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Name",
+            "en": "Name"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_3_quelle",
+      "titel": {
+        "de": "Kamera 3: Quelle",
+        "en": "Kamera 3: Source"
+      },
+      "beschreibung": {
+        "de": "Stellt „Quelle“ für Kanal 3 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Source” for channel 3; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Quelle",
+            "en": "Source"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_3_aufloesung",
+      "titel": {
+        "de": "Kamera 3: Auflösung",
+        "en": "Kamera 3: Resolution"
+      },
+      "beschreibung": {
+        "de": "Stellt „Auflösung“ für Kanal 3 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Resolution” for channel 3; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Auflösung",
+            "en": "Resolution"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_3_fps",
+      "titel": {
+        "de": "Kamera 3: Bildrate",
+        "en": "Kamera 3: Frame rate"
+      },
+      "beschreibung": {
+        "de": "Stellt „Bildrate“ für Kanal 3 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Frame rate” for channel 3; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "zahl",
+          "pflicht": true,
+          "titel": {
+            "de": "Bildrate",
+            "en": "Frame rate"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_4_name",
+      "titel": {
+        "de": "Kamera 4: Name",
+        "en": "Kamera 4: Name"
+      },
+      "beschreibung": {
+        "de": "Stellt „Name“ für Kanal 4 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Name” for channel 4; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Name",
+            "en": "Name"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_4_quelle",
+      "titel": {
+        "de": "Kamera 4: Quelle",
+        "en": "Kamera 4: Source"
+      },
+      "beschreibung": {
+        "de": "Stellt „Quelle“ für Kanal 4 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Source” for channel 4; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Quelle",
+            "en": "Source"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_4_aufloesung",
+      "titel": {
+        "de": "Kamera 4: Auflösung",
+        "en": "Kamera 4: Resolution"
+      },
+      "beschreibung": {
+        "de": "Stellt „Auflösung“ für Kanal 4 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Resolution” for channel 4; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "text",
+          "pflicht": true,
+          "titel": {
+            "de": "Auflösung",
+            "en": "Resolution"
+          }
+        }
+      }
+    },
+    {
+      "name": "kamera_4_fps",
+      "titel": {
+        "de": "Kamera 4: Bildrate",
+        "en": "Kamera 4: Frame rate"
+      },
+      "beschreibung": {
+        "de": "Stellt „Bildrate“ für Kanal 4 ein; gilt sofort und bleibt gespeichert.",
+        "en": "Sets “Frame rate” for channel 4; applies immediately and is stored."
+      },
+      "felder": {
+        "wert": {
+          "typ": "zahl",
+          "pflicht": true,
+          "titel": {
+            "de": "Bildrate",
+            "en": "Frame rate"
           }
         }
       }

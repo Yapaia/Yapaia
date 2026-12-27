@@ -86,8 +86,11 @@ class JpegZerleger:
 
 def ffmpeg_befehl(opts: Options, quelle: Quelle, kanal: Kanal, geraet: Geraet | None, textdatei: Path | None) -> list[str]:
     """Der ffmpeg-Aufruf für einen Kanal. Ohne Seiteneffekte, damit testbar."""
-    breite, hoehe = opts.breite_hoehe
-    fps = max(1, min(30, opts.bilder_pro_sekunde))
+    # Alles je Kanal: seine Einstellung, sonst die Vorgabe aus den Optionen.
+    breite, hoehe = opts.breite_hoehe_von(kanal)
+    fps = opts.fps_von(kanal)
+    norm = opts.norm_von(kanal)
+    entflechten = opts.entflechten_von(kanal)
     filter_: list[str] = []
     if quelle.geraet == TESTGERAET:
         eingabe = ["-re", "-f", "lavfi", "-i", f"testsrc2=size={breite}x{hoehe}:rate={fps}"]
@@ -105,9 +108,9 @@ def ffmpeg_befehl(opts: Options, quelle: Quelle, kanal: Kanal, geraet: Geraet | 
             )
     elif geraet is not None and geraet.treiber == "somagic":
         # Rohes UYVY von somagic-capture (siehe `vorstufe`) über stdin.
-        rb, rh, rfps = somagic.rohformat(opts.norm)
+        rb, rh, rfps = somagic.rohformat(norm)
         eingabe = ["-f", "rawvideo", "-pix_fmt", "uyvy422", "-video_size", f"{rb}x{rh}", "-framerate", rfps, "-i", "-"]
-        if opts.entflechten:
+        if entflechten:
             filter_.append("yadif")
         if (rb, rh) != (breite, hoehe):
             filter_.append(f"scale={breite}:{hoehe}")
@@ -115,11 +118,13 @@ def ffmpeg_befehl(opts: Options, quelle: Quelle, kanal: Kanal, geraet: Geraet | 
     else:
         eingabe = ["-f", "v4l2"]
         if geraet is None or geraet.normen:
-            eingabe += ["-standard", opts.norm]
+            eingabe += ["-standard", norm]
         if geraet is None or len(geraet.eingaenge) > 1 or quelle.eingang:
             eingabe += ["-channel", str(quelle.eingang)]
         eingabe += ["-video_size", f"{breite}x{hoehe}", "-i", quelle.geraet]
-        if opts.entflechten:
+        # Halbbilder gibt es nur bei analogen Quellen; eine Webcam liefert
+        # ganze Bilder, da wäre Entflechten nur verschwendete Rechenzeit.
+        if entflechten and (geraet is None or geraet.normen):
             filter_.append("yadif")
         filter_.append(f"fps={fps}")
     befehl = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", *eingabe]
@@ -129,10 +134,10 @@ def ffmpeg_befehl(opts: Options, quelle: Quelle, kanal: Kanal, geraet: Geraet | 
     return befehl
 
 
-def vorstufe(opts: Options, quelle: Quelle, geraet: Geraet | None) -> list[str] | None:
+def vorstufe(opts: Options, quelle: Quelle, geraet: Geraet | None, kanal: Kanal | None = None) -> list[str] | None:
     """Ein Programm, das ffmpeg das Bild liefert -- nur für den Somagic."""
     if geraet is not None and geraet.treiber == "somagic":
-        return somagic.capture_befehl(opts.norm, quelle.eingang)
+        return somagic.capture_befehl(opts.norm_von(kanal), quelle.eingang)
     return None
 
 
@@ -217,6 +222,12 @@ class Erfassung:
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._schleife(), name=f"aufnahme {self.pfad}")
 
+    def neu_starten(self, nummer: int) -> None:
+        """Nach geänderten Einstellungen eines Kanals: läuft er gerade, mit den
+        neuen Werten neu starten (ein nicht gewählter Kanal läuft nicht)."""
+        if nummer == self.gewaehlt:
+            self._neu_starten()
+
     def _neu_starten(self) -> None:
         alt = self._task
         if alt is None or alt.done():
@@ -263,7 +274,7 @@ class Erfassung:
             f.write(f"Kanal {kanal.nummer} · {kanal.name}")
             textdatei = Path(f.name)
         befehl = ffmpeg_befehl(self.opts, quelle, kanal, self.geraet, textdatei)
-        vor_befehl = vorstufe(self.opts, quelle, self.geraet)
+        vor_befehl = vorstufe(self.opts, quelle, self.geraet, kanal)
         _LOGGER.debug("Starte %s%s", " ".join(vor_befehl) + " | " if vor_befehl else "", " ".join(befehl))
         vor: asyncio.subprocess.Process | None = None
         try:

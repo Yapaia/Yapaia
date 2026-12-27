@@ -10,7 +10,7 @@ import signal
 from aiohttp import web
 
 from . import ha, protokoll, quellen, somagic
-from .config import VERSION, load_options
+from .config import DATA_DIR, KAMERAS_DATEI, VERSION, load_options
 from .vision import Vision
 from .web import create_app
 
@@ -34,7 +34,7 @@ async def main() -> None:
     stick, hinweise = (None, []) if opts.testbild else await somagic.vorbereiten()
     gefunden = quellen.geraete() + ([stick] if stick else [])
     firmware_fehlt = somagic.usb_kennung() == somagic.OHNE_FIRMWARE and not somagic.FIRMWARE.is_file()
-    vision = Vision(opts, gefunden, hinweise, firmware_fehlt)
+    vision = Vision(opts, gefunden, hinweise, firmware_fehlt, DATA_DIR / KAMERAS_DATEI)
     ident = protokoll.Identitaet()
     runner = web.AppRunner(create_app(vision, ident), access_log=None)
     await runner.setup()

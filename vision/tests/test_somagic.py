@@ -92,7 +92,7 @@ while True:
     sys.stdout.buffer.write(b"\xff\xd8S" + sys.argv[1].encode() + b"-%d\xff\xd9" % n); sys.stdout.buffer.flush(); time.sleep(0.01)
 """
     durch = "import sys, shutil; shutil.copyfileobj(sys.stdin.buffer, sys.stdout.buffer, 1)"
-    monkeypatch.setattr(aufnahme, "vorstufe", lambda o, q, g: [sys.executable, "-c", schreiber, str(q.eingang + 1)])
+    monkeypatch.setattr(aufnahme, "vorstufe", lambda o, q, g, k=None: [sys.executable, "-c", schreiber, str(q.eingang + 1)])
     monkeypatch.setattr(aufnahme, "ffmpeg_befehl", lambda o, q, k, g, t: [sys.executable, "-u", "-c", durch])
 
     async def ablauf():

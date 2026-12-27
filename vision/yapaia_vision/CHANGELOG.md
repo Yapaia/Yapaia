@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.5.0
+
+**Jede Kamera hat ihre eigenen Einstellungen in Home Assistant.** Im Gerät
+Yapaia Vision erscheinen je Kanal unter „Konfiguration“: Name, Quelle (Gerät ·
+Eingang), Auflösung, Bildrate und – nur bei analogen Grabbern – Fernsehnorm und
+Entflechten. So lassen sich auch ganz verschiedene Kameras gemischt betreiben
+(z. B. ein PAL-Grabber und eine USB-Webcam wie die Logitech C510). Die
+Auflösungen kommen aus dem, was das Gerät kann. Änderungen gelten sofort und
+bleiben gespeichert; die Add-on-Optionen sind nur noch die Vorgabe. Neu: Sensor
+„Geräte“ (Diagnose) mit den Fähigkeiten der gefundenen Geräte. Webcams werden
+nicht mehr entflochten (sie liefern ganze Bilder). Bringt Integration-Fixture
+und Protokoll-Beschreibung mit neuen Aktionen `kamera_<n>_…`.
+
 ## 0.4.1
 
 Auch die Meldungen des Add-ons (Hinweise, Kanal- und Firmware-Fehler)
