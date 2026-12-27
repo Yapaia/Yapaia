@@ -14,7 +14,8 @@ steht die Meldung dabei, damit man sie wiedererkennt.
 
 - **Sicherheitsupdate:** Die WebSocket-Bibliothek `ws` ist jetzt auf 8.23
   (vorher 8.21, Lücke GHSA-37g9-w4hg-h9qr: ein Gegenüber konnte mit vielen
-  Pings den Speicher volllaufen lassen). Sonst ändert sich nichts.
+  Pings den Speicher volllaufen lassen); dazu `@fastify/websocket` 11.3.8,
+  das zu dieser `ws`-Version passt. Sonst ändert sich nichts.
 
 ## 0.72.0
 

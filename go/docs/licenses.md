@@ -99,7 +99,7 @@ kompiliert), inklusive aller transitiven Abhaengigkeiten.
 | `@fastify/proxy-addr` | 5.1.0 | `MIT` |
 | `@fastify/send` | 4.1.0 | `MIT` |
 | `@fastify/static` | 10.1.2 | `MIT` |
-| `@fastify/websocket` | 11.3.0 | `MIT` |
+| `@fastify/websocket` | 11.3.8 | `MIT` |
 | `@lukeed/ms` | 2.0.2 | `MIT` |
 | `@mapbox/jsonlint-lines-primitives` | 2.0.3 | `MIT` |
 | `@mapbox/point-geometry` | 1.1.0 | `ISC` |
@@ -285,7 +285,7 @@ kompiliert), inklusive aller transitiven Abhaengigkeiten.
 | `worker-timers-broker` | 8.0.18 | `MIT` |
 | `worker-timers-worker` | 9.0.15 | `MIT` |
 | `wrappy` | 1.0.2 | `ISC` |
-| `ws` | 8.21.0 | `MIT` |
+| `ws` | 8.23.4 | `MIT` |
 | `zustand` | 4.5.7 | `MIT` |
 
 </details>
