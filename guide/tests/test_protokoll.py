@@ -12,3 +12,20 @@ def test_beschreibung(tmp_path):
     for e in b["entitaeten"]:
         if "aktion" in e:
             assert e["aktion"] in aktionen
+
+
+def test_texte_vollstaendig():
+    from yapaia.texte import TEXTE
+    assert set(TEXTE["de"]) == set(TEXTE["en"])
+
+
+def test_addon_uebersetzungen_vollstaendig():
+    from pathlib import Path
+    import yaml
+    ordner = Path(__file__).resolve().parents[1] / "yapaia_guide" / "translations"
+    de = yaml.safe_load((ordner / "de.yaml").read_text())
+    en = yaml.safe_load((ordner / "en.yaml").read_text())
+    assert set(de["configuration"]) == set(en["configuration"])
+    import yaml as _y
+    cfg = _y.safe_load((ordner.parent / "config.yaml").read_text())
+    assert set(cfg["options"]) == set(de["configuration"])

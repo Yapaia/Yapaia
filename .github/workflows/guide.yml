@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: sudo apt-get install -y --no-install-recommends fonts-dejavu-core
-      - run: pip install aiohttp pytest numpy opencv-python-headless pillow
+      - run: pip install aiohttp pytest numpy opencv-python-headless pillow pyyaml
       - run: pytest -q tests
 
   lint-addon:
