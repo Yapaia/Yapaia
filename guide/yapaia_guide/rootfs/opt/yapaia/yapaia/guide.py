@@ -20,6 +20,7 @@ from . import bild
 from .config import Options
 from .go import GoLive
 from .hadaten import HADaten
+from .kalibrierung import Kalibrierung
 from .kamera import Kamera
 from .schilder import Schilderkennung, schild_sprite
 from .spur import Spurerkennung
@@ -56,6 +57,7 @@ class Guide:
         self.ha = HADaten()
         self.tempo = TempoZusammen(opts.kamera_tempolimit_m)
         self.spur = Spurerkennung(self.kam)
+        self.kal = Kalibrierung(self.kam, hoehe_auto=opts.kamera_hoehe_auto) if opts.kalibrierung else None
         self.schilder = Schilderkennung()
         self.schilder_an = opts.schildererkennung
         self.spur_an = opts.spurerkennung
@@ -234,6 +236,12 @@ class Guide:
                 self.tempo.schild(neu.wert, self.ha.werte.get("karte_kmh"))
                 _LOGGER.info("Schild erkannt: %s km/h", neu.wert)
         self._spurlage = None
+        # Selbstkalibrierung (nicht in der Demo: dort ist das Modell exakt)
+        if self.kal is not None and roh is not None and self.kamera.lebt and nr % 3 == 0:
+            vorher = self.spur.vorher
+            if self.kal.aktualisieren(frame, vorher.roh_breite_m if vorher else None):
+                self.spur.modell_neu()
+            self.spur.sicht_z = self.kal.sicht_z
         if echtes_bild and self.spur_an:
             self._spurlage = self.spur.erkenne(frame)
             if lage is not None:
@@ -268,6 +276,10 @@ class Guide:
             "spurerkennung": self.spur_an,
             "bild_live": bool(self.jpeg) and time.monotonic() - self.jpeg_zeit < 5,
             "kamera": self.quelle_text,
+            "kamera_neigung_grad": round(self.kam.neigung_grad, 1),
+            "kamera_gier_grad": round(self.kam.gier_grad, 1),
+            "kamera_hoehe_m": round(self.kam.hoehe_m, 2),
+            "kamera_sicht_ab_m": round(self.kal.sicht_z, 1) if self.kal and self.kal.sicht_z else None,
             "meldung": text(self.sprache, "demo") if demo else (
                 text(self.sprache, "keine_kamera") if not self.quelle_text else (
                     text(self.sprache, "kein_go") if self.go is None else None)),

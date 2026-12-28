@@ -12,6 +12,7 @@ Add-on in [`yapaia_guide/`](yapaia_guide/), Bedienung in
 | `go.py` | Navigationsdaten aus Go (`/api/v1/navigation/state`, `/position`, `/routes/{id}`) |
 | `spur.py` | Spurerkennung (Vogelperspektive, Linien, Spurwechsel) |
 | `schilder.py` | Schildererkennung (Tempolimits) |
+| `kalibrierung.py` | Selbstkalibrierung über den Fluchtpunkt (Neigung, Drehung), Sichtgrenze (Haube/Armaturenbrett) |
 | `tempo.py` | Tempolimit aus Schild, Karte und Fahrzeug zusammenführen |
 | `hadaten.py` | Werte anderer Module aus HA (Land, Tempolimit Karte/Fahrzeug von Go) |
 | `kamera.py` | Bildquelle (Vision-MJPEG mit Token, URL, V4L2) |

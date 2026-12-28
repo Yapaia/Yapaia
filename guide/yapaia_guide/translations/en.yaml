@@ -28,6 +28,14 @@ configuration:
   kamera_versatz_m:
     name: Lateral offset (m)
     description: Distance of the camera from the vehicle centre, right positive.
+  kalibrierung:
+    name: Self-calibration
+    description: >-
+      Continuously determine camera tilt and pan from the vanishing point of the road. The configured tilt is then only the starting value; a slightly crooked mount is compensated.
+  kamera_hoehe_auto:
+    name: Automatic height (experimental)
+    description: >-
+      Estimate the camera height from the lane width (about 3.5 m). Unreliable when both lines are rarely visible – better measure the height once and enter it.
   schildererkennung:
     name: Sign recognition
     description: Recognise speed limit signs in the camera picture. Also a switch in Home Assistant.

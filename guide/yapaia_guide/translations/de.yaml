@@ -28,6 +28,14 @@ configuration:
   kamera_versatz_m:
     name: Seitlicher Versatz (m)
     description: Abstand der Kamera zur Fahrzeugmitte, rechts positiv.
+  kalibrierung:
+    name: Selbstkalibrierung
+    description: >-
+      Neigung und Drehung der Kamera laufend aus dem Fluchtpunkt der Fahrbahn bestimmen. Die eingestellte Neigung ist dann nur der Startwert; eine etwas schief montierte Kamera wird ausgeglichen.
+  kamera_hoehe_auto:
+    name: Höhe automatisch (experimentell)
+    description: >-
+      Kamerahöhe aus der Spurbreite (ca. 3,5 m) schätzen. Unsicher, wenn selten beide Linien zu sehen sind – lieber die Höhe einmal messen und eintragen.
   schildererkennung:
     name: Schildererkennung
     description: Tempolimit-Schilder im Kamerabild erkennen. Auch als Schalter in Home Assistant.

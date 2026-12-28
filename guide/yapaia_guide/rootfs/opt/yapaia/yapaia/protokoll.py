@@ -85,7 +85,8 @@ def beschreibung(ident: Identitaet, guide: Guide | None = None) -> dict[str, Any
         {"schluessel": "spurerkennung", "plattform": "switch",
          "name": {"de": "Spurerkennung", "en": "Lane detection"}, "symbol": "mdi:road-variant",
          "aktion": "spurerkennung", "kategorie": "config"},
-        _sensor("kamera", "Bildquelle", "Picture source", "mdi:cctv", kategorie="diagnostic"),
+        _sensor("kamera", "Bildquelle", "Picture source", "mdi:cctv", kategorie="diagnostic",
+                attribute=["kamera_neigung_grad", "kamera_gier_grad", "kamera_hoehe_m", "kamera_sicht_ab_m"]),
         _sensor("meldung", "Meldung", "Message", "mdi:alert-circle-outline", kategorie="diagnostic"),
     ]
     schalten = {"wert": {"typ": "bool", "pflicht": True, "titel": {"de": "An", "en": "On"}}}
