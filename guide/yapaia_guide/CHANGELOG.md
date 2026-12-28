@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.2.0
+
+- **Selbstkalibrierung:** Guide bestimmt Neigung und Drehung der Kamera laufend
+  aus dem Fluchtpunkt der Fahrbahn. Eine nicht genau eingestellte oder etwas
+  schief montierte Kamera wird ausgeglichen, Spurerkennung und Pfeile passen
+  sich an. Abschaltbar (Option „Selbstkalibrierung“).
+- **Sichtgrenze:** Motorhaube bzw. Armaturenbrett unten im Bild werden erkannt;
+  die Spurerkennung sucht die Linien dann weiter vorn statt im verdeckten Teil.
+- Neu als Attribute an „Bildquelle“: Neigung, Drehung, Höhe und Sichtgrenze –
+  zum Prüfen der Montage.
+- Experimentell: Kamerahöhe aus der Spurbreite schätzen (standardmäßig aus).
+
 ## 0.1.1
 
 - Neue Option **Ausgabe-Auflösung**: Das Bild fürs Display kann kleiner sein

@@ -32,23 +32,33 @@ class Spurlage:
     versatz_m: float = 0.0              # Fahrzeug relativ zur Spurmitte (+ rechts)
     sicher: bool = False
     wechsel: int = 0                    # in diesem Bild: +1 nach rechts, −1 nach links
+    roh_breite_m: float | None = None   # Abstand der beiden Linien, auch wenn unplausibel (Höhenschätzung)
 
 
 class Spurerkennung:
     def __init__(self, kam):
         self.wb = int(2 * X_MAX / MPP_X)
         self.hb = int((Z_MAX - Z_MIN) / MPP_Z)
-        ecken_bev = np.float32([[0, 0], [self.wb, 0], [self.wb, self.hb], [0, self.hb]])
-        boden = np.array([[-X_MAX, 0, Z_MAX], [X_MAX, 0, Z_MAX], [X_MAX, 0, Z_MIN], [-X_MAX, 0, Z_MIN]], float)
-        uv, _ = kam.projiziere(boden)
-        self.H = cv2.getPerspectiveTransform(ecken_bev, uv.astype(np.float32))   # BEV -> Bild
+        self.kam = kam
+        self.modell_neu()
         self.kern = cv2.getStructuringElement(cv2.MORPH_RECT, (int(0.6 / MPP_X) | 1, 1))
         self.nah_ab = int((Z_MAX - NAH_BIS) / MPP_Z)       # BEV-Zeile, ab der „nah“ beginnt
+        self.nah_bis = self.hb                              # … und wo er endet (Sichtgrenze)
+        # Sichtgrenze: näher als das (m) verdecken Motorhaube/Armaturenbrett die
+        # Fahrbahn (aus kalibrierung.py). None = alles ab Z_MIN sichtbar.
+        self.sicht_z: float | None = None
         self.vorher: Spurlage | None = None
         self.linien_vorher: list[float] = []
         self.spur_index: int | None = None
         self.bev = None
         self.maske = None
+
+    def modell_neu(self) -> None:
+        """Draufsicht aus dem (ggf. neu kalibrierten) Kameramodell berechnen."""
+        ecken_bev = np.float32([[0, 0], [self.wb, 0], [self.wb, self.hb], [0, self.hb]])
+        boden = np.array([[-X_MAX, 0, Z_MAX], [X_MAX, 0, Z_MAX], [X_MAX, 0, Z_MIN], [-X_MAX, 0, Z_MIN]], float)
+        uv, _ = self.kam.projiziere(boden)
+        self.H = cv2.getPerspectiveTransform(ecken_bev, uv.astype(np.float32))   # BEV -> Bild
 
     def _x(self, spalte: float) -> float:
         return (spalte - self.wb / 2) * MPP_X
@@ -62,9 +72,14 @@ class Spurerkennung:
         maske = (hut > schwelle).astype(np.uint8)
         self.bev, self.maske = bev, maske
 
-        hist = maske[self.nah_ab:].sum(axis=0).astype(np.float32)
+        # Sichtgrenze: verdeckte Zeilen leeren, den Nahbereich dahinter verschieben
+        z_nah = max(Z_MIN, self.sicht_z or Z_MIN)
+        self.nah_bis = min(self.hb, int((Z_MAX - z_nah) / MPP_Z))
+        self.nah_ab = max(0, int((Z_MAX - min(Z_MAX, z_nah + (NAH_BIS - Z_MIN))) / MPP_Z))
+        maske[self.nah_bis:] = 0
+        hist = maske[self.nah_ab:self.nah_bis].sum(axis=0).astype(np.float32)
         hist = cv2.GaussianBlur(hist[None, :], (9, 1), 0)[0]
-        zeilen = self.hb - self.nah_ab
+        zeilen = max(1, self.nah_bis - self.nah_ab)
         spitzen = [i for i in range(2, self.wb - 2)
                    if hist[i] > 0.12 * zeilen and hist[i] == hist[i - 2:i + 3].max()]
         gruppen: list[list[float]] = []
@@ -84,6 +99,7 @@ class Spurerkennung:
         breite_vorher = self.vorher.breite_m if self.vorher else 3.6
         if lage.links_m is not None and lage.rechts_m is not None:
             b = lage.rechts_m - lage.links_m
+            lage.roh_breite_m = b
             if 2.5 < b < 4.6:
                 lage.breite_m = b
                 lage.sicher = True
@@ -128,7 +144,7 @@ class Spurerkennung:
         verlängern – steht das Fahrzeug schräg, liegt die Linie dort woanders."""
         sp = int(x / MPP_X + self.wb / 2)
         b = int(0.6 / MPP_X)
-        ys, xs = np.nonzero(maske[self.nah_ab:, max(0, sp - b):sp + b + 1])
+        ys, xs = np.nonzero(maske[self.nah_ab:self.nah_bis, max(0, sp - b):sp + b + 1])
         if len(xs) < 15:
             return x
         z = Z_MAX - (ys + self.nah_ab) * MPP_Z
@@ -143,7 +159,7 @@ class Spurerkennung:
         if x is None:
             return None
         sp = int(x / MPP_X + self.wb / 2)
-        band = maske[:, max(0, sp - 3):sp + 4]
+        band = maske[:self.nah_bis, max(0, sp - 3):sp + 4]
         anteil = float((band.max(axis=1) > 0).mean())
         if anteil > 0.75:
             return "durchgezogen"

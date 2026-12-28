@@ -157,6 +157,7 @@ class Kamera:
     hoehe_m: float = 2.1       # Kamerahöhe über der Fahrbahn (Ducato, Spiegelhöhe)
     neigung_grad: float = 6.0  # nach unten geneigt
     versatz_x_m: float = 0.0   # seitlich zur Fahrzeugmitte
+    gier_grad: float = 0.0     # Kamera nach rechts gedreht (Selbstkalibrierung, kalibrierung.py)
 
     @property
     def f(self) -> float:
@@ -164,9 +165,12 @@ class Kamera:
 
     def projiziere(self, pts: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Punkte (N,3: x rechts, y oben über Fahrbahn, z vorwärts) -> Pixel (N,2), sichtbar (N)."""
-        x = pts[:, 0] - self.versatz_x_m
+        x0 = pts[:, 0] - self.versatz_x_m
         y = self.hoehe_m - pts[:, 1]          # nach unten positiv, relativ zur Kamera
-        z = pts[:, 2]
+        z0 = pts[:, 2]
+        g = math.radians(self.gier_grad)       # Drehung um die Hochachse
+        x = x0 * math.cos(g) - z0 * math.sin(g)
+        z = x0 * math.sin(g) + z0 * math.cos(g)
         n = math.radians(self.neigung_grad)
         yc = y * math.cos(n) - z * math.sin(n)
         zc = y * math.sin(n) + z * math.cos(n)

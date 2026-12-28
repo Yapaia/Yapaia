@@ -32,6 +32,11 @@ class Options:
     kamera_neigung_grad: float = 6.0
     kamera_bildwinkel_grad: float = 60.0
     kamera_versatz_m: float = 0.0
+    # Neigung und Drehung laufend aus dem Fluchtpunkt der Fahrbahn bestimmen
+    # (kalibrierung.py); die eingestellte Neigung ist dann nur der Startwert.
+    kalibrierung: bool = True
+    # Kamerahöhe aus der Spurbreite schätzen (experimentell, unsicher bei wenig Linien)
+    kamera_hoehe_auto: bool = False
     schildererkennung: bool = True
     spurerkennung: bool = True
     # So lange gilt ein erkanntes Tempolimit, wenn kein neues Schild kommt
