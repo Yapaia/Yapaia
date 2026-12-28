@@ -57,7 +57,7 @@ class Kalibrierung:
         if linien is None:
             return None
         links, rechts = [], []
-        for x1, y1, x2, y2 in linien[:, 0]:
+        for x1, y1, x2, y2 in np.asarray(linien).reshape(-1, 4):   # (N,1,4) oder (N,4), je nach OpenCV
             if x1 == x2:
                 continue
             winkel = math.degrees(math.atan2(y2 - y1, x2 - x1))
