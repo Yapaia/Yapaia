@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.5.2
+
+- Nach dem Umstellen von Einstellungen (z. B. Bildrate) konnte die Aufnahme
+  hängen bleiben: Vision meldete „läuft“, lieferte aber kein Bild mehr.
+  Behoben; zusätzlich startet ein Wächter die Aufnahme neu, wenn trotz
+  Zuschauern 20 s lang kein Bild kommt.
+
 ## 0.5.1
 
 **Weniger Verzögerung bei USB-Kameras:**
