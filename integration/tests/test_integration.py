@@ -206,3 +206,18 @@ async def test_neue_entitaet_nach_update_ohne_meldung(hass: HomeAssistant, modul
     await m.trennen()
     await warten(lambda: hass.states.get("sensor.yapaia_go_sprache") is not None, versuche=400)
     assert entry.runtime_data.beschreibung == m.b
+
+
+async def test_partnerliste_auch_nach_neuverbinden(hass: HomeAssistant, modul_fabrik) -> None:
+    """Ein Modul, das nur neu startet (gleiche Version, z. B. geänderte Optionen),
+    bekommt die Partnerliste nach dem erneuten Verbinden wieder."""
+    go = await modul_fabrik()
+    beat = await modul_fabrik(beschreibung(modul="beat", instanz="b1", name="Yapaia Beat"))
+    await einrichten(hass, go)
+    await einrichten(hass, beat, "Yapaia Beat")
+    await warten(lambda: go.partner, versuche=300)
+    vorher = len(go.partner)
+    await go.trennen()
+    # die Integration verbindet sich nach ~1 s neu und verteilt dann die Liste
+    await warten(lambda: len(go.partner) > vorher, versuche=500)
+    assert {p["modul"] for p in go.partner[-1]} == {"beat"}

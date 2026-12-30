@@ -114,10 +114,13 @@ class YapaiaModul:
                         self.verbunden = True
                         pause = 1
                         _LOGGER.debug("%s verbunden", self.kennung)
-                        from . import design, sprache
+                        from . import design, partner, sprache
 
                         design.senden_bald(self.hass, self)
                         sprache.senden_bald(self.hass, self)
+                        # auch die Partnerliste: ein Modul, das nur neu gestartet
+                        # wurde (z. B. nach geänderten Optionen), kennt sie sonst nicht
+                        partner.verteilen_bald(self.hass)
                         self.hass.async_create_background_task(
                             self._beschreibung_pruefen(), f"{DOMAIN}_beschreibung_{self.kennung}"
                         )
