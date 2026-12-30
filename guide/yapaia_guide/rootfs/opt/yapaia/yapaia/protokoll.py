@@ -209,11 +209,17 @@ async def _partner(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "fehler": "partner fehlt"}, status=400)
     request.app["yapaia_partner"] = liste
     request.app["guide"].partner(liste)
+    with contextlib.suppress(OSError):
+        PARTNER_DATEI.parent.mkdir(parents=True, exist_ok=True)
+        PARTNER_DATEI.write_text(json.dumps(liste))
     _LOGGER.info("Yapaia-Partner: %s", ", ".join(f"{p.get('name')} ({p.get('modul')})" for p in liste) or "keine")
     return web.json_response({"ok": True})
 
 
 DESIGN_DATEI = DATA_DIR / "design.json"
+# Letzte Partnerliste: nach einem Neustart sofort wieder Bild und Navigation,
+# auch bevor die Integration die Liste neu schickt.
+PARTNER_DATEI = DATA_DIR / "partner.json"
 
 
 def design_laden() -> dict[str, Any] | None:
@@ -277,6 +283,11 @@ def einbinden(app: web.Application, ident: Identitaet) -> None:
     die Middleware schützt sie mit dem Token wie alles andere hier."""
     app["yapaia_identitaet"] = ident
     app["yapaia_partner"] = []
+    with contextlib.suppress(OSError, ValueError):
+        gemerkt = json.loads(PARTNER_DATEI.read_text())
+        if isinstance(gemerkt, list):
+            app["yapaia_partner"] = gemerkt
+            app["guide"].partner(gemerkt)
     app["yapaia_design"] = design_laden()
     app["yapaia_sprache"] = sprache_laden()
     app["yapaia_beschreibung_neu"] = beschreibung_neu(ident)
