@@ -177,3 +177,39 @@ def test_beschreibung_aktionen_und_zustand(tmp_path):
     assert z["kamera_1_quelle"] == "automatisch" and "kamera_1_norm" not in z
     assert z["geraete"] == 2 and z["geraete_liste"][0]["normen"] is False
     assert any("(/dev/video1) · S-Video" in q for q in z["quelle_optionen"])
+
+
+UVC_FORMATE = """ioctl: VIDIOC_ENUM_FMT
+\tType: Video Capture
+
+\t[0]: 'YUYV' (YUYV 4:2:2)
+\t\tSize: Discrete 640x480
+\t\t\tInterval: Discrete 0.033s (30.000 fps)
+\t\tSize: Discrete 1280x720
+\t\t\tInterval: Discrete 0.100s (10.000 fps)
+\t[1]: 'MJPG' (Motion-JPEG, compressed)
+\t\tSize: Discrete 1280x720
+\t\t\tInterval: Discrete 0.033s (30.000 fps)
+\t\tSize: Discrete 800x600
+\t\t\tInterval: Discrete 0.033s (30.000 fps)
+"""
+
+
+def test_mjpeg_groessen():
+    from yapaia.quellen import mjpeg_groessen_aus
+    assert mjpeg_groessen_aus(UVC_FORMATE) == ["1280x720", "800x600"]
+
+
+def test_mjpeg_wird_durchgereicht():
+    from yapaia.aufnahme import ffmpeg_befehl
+    from yapaia.config import Kanal, Options
+    from yapaia.quellen import Geraet, Quelle
+    opts = Options(aufloesung="1280x720", bilder_pro_sekunde=15)
+    g = Geraet(pfad="/dev/video0", treiber="uvcvideo", groessen=["1280x720", "800x600", "640x480"],
+               mjpeg_groessen=["1280x720", "800x600"])
+    b = ffmpeg_befehl(opts, Quelle("/dev/video0", 0), Kanal(1, "Front"), g, None)
+    assert "-input_format" in b and b[b.index("-c:v") + 1] == "copy" and "-vf" not in b
+    # Größe ohne MJPEG: wie bisher neu kodieren
+    opts.aufloesung = "640x480"
+    b = ffmpeg_befehl(opts, Quelle("/dev/video0", 0), Kanal(1, "Front"), g, None)
+    assert b[b.index("-c:v") + 1] == "mjpeg"

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.5.1
+
+**Weniger Verzögerung bei USB-Kameras:**
+- Liefert die Kamera schon MJPEG (z. B. Logitech C510 in 1280x720), reicht
+  Vision die Bilder unverändert durch, statt sie zu dekodieren und neu zu
+  kodieren. Das spart Zeit und Rechenleistung.
+- Bei wenig Licht bleibt die Bildrate fest: Die Kamera verlängert nicht mehr
+  automatisch die Belichtung, was die Bildrate senkt und das Bild verzögert.
+- ffmpeg puffert weniger und gibt jedes Bild sofort weiter.
+
 ## 0.5.0
 
 **Jede Kamera hat ihre eigenen Einstellungen in Home Assistant.** Im Gerät
