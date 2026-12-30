@@ -213,3 +213,56 @@ def test_mjpeg_wird_durchgereicht():
     opts.aufloesung = "640x480"
     b = ffmpeg_befehl(opts, Quelle("/dev/video0", 0), Kanal(1, "Front"), g, None)
     assert b[b.index("-c:v") + 1] == "mjpeg"
+
+
+def test_doppelter_neustart_hinterlaesst_genau_eine_schleife():
+    """Zwei Neustarts kurz hintereinander: danach läuft genau EINE Aufnahme."""
+    import asyncio
+    from yapaia.aufnahme import Erfassung
+    from yapaia.config import Kanal, Options
+    from yapaia.quellen import Quelle
+
+    async def lauf():
+        e = Erfassung(Options(), "/dev/x", [(Kanal(1, "A"), Quelle("/dev/x", 0))], None, lambda: None)
+        laufend = 0
+        async def schleife():
+            nonlocal laufend
+            laufend += 1
+            try:
+                await asyncio.sleep(10)
+            finally:
+                laufend -= 1
+        e._schleife = schleife
+        e._sicherstellen()
+        await asyncio.sleep(0)
+        e._neu_starten()
+        e._neu_starten()
+        await asyncio.sleep(0.05)
+        assert laufend == 1
+        e._task.cancel()
+    asyncio.run(lauf())
+
+
+def test_waechter_startet_stumme_aufnahme_neu(monkeypatch):
+    import asyncio, time
+    from yapaia import aufnahme
+    from yapaia.aufnahme import Erfassung
+    from yapaia.config import Kanal, Options
+    from yapaia.quellen import Quelle
+
+    async def lauf():
+        e = Erfassung(Options(), "/dev/x", [(Kanal(1, "A"), Quelle("/dev/x", 0))], None, lambda: None)
+        starts = 0
+        async def schleife():
+            nonlocal starts
+            starts += 1
+            await asyncio.sleep(10)
+        e._schleife = schleife
+        e._sicherstellen()
+        await asyncio.sleep(0)
+        e._gestartet = time.monotonic() - 3 * aufnahme.STILLE_S   # lange kein Bild
+        e._sicherstellen()
+        await asyncio.sleep(0)
+        assert starts == 2
+        e._task.cancel()
+    asyncio.run(lauf())
