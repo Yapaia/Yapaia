@@ -49,6 +49,12 @@ class Kamera:
     def lebt(self) -> bool:
         return self.bild is not None and time.monotonic() - self.zeit < 3
 
+    def neues_bild(self, timeout: float) -> bool:
+        """Warten, bis ein neues Bild da ist (oder Zeit um)."""
+        da = self._neu.wait(timeout)
+        self._neu.clear()
+        return da
+
     def holen(self) -> np.ndarray | None:
         with self._sperre:
             return None if self.bild is None else self.bild

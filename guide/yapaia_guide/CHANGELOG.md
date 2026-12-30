@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.1
+
+- **Weniger Verzögerung:** Guide verarbeitet jedes neue Kamerabild sofort,
+  statt auf einen festen Takt zu warten.
+
 ## 0.2.0
 
 - **Selbstkalibrierung:** Guide bestimmt Neigung und Drehung der Kamera laufend

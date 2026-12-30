@@ -115,8 +115,18 @@ def ffmpeg_befehl(opts: Options, quelle: Quelle, kanal: Kanal, geraet: Geraet | 
         if (rb, rh) != (breite, hoehe):
             filter_.append(f"scale={breite}:{hoehe}")
         filter_.append(f"fps={fps}")
+    elif geraet is not None and not geraet.normen and f"{breite}x{hoehe}" in geraet.mjpeg_groessen:
+        # Die Kamera liefert schon MJPEG: unverändert durchreichen statt
+        # dekodieren und neu kodieren – spart Verzögerung und Rechenzeit.
+        # mjpeg2jpeg ergänzt die Huffman-Tabellen, die viele Webcams weglassen
+        # (sonst zeigen manche Browser das Bild nicht an).
+        return ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+                "-fflags", "nobuffer", "-flags", "low_delay",
+                "-f", "v4l2", "-input_format", "mjpeg", "-framerate", str(fps),
+                "-video_size", f"{breite}x{hoehe}", "-i", quelle.geraet,
+                "-c:v", "copy", "-bsf:v", "mjpeg2jpeg", "-f", "image2pipe", "-flush_packets", "1", "-"]
     else:
-        eingabe = ["-f", "v4l2"]
+        eingabe = ["-fflags", "nobuffer", "-flags", "low_delay", "-f", "v4l2"]
         if geraet is None or geraet.normen:
             eingabe += ["-standard", norm]
         if geraet is None or len(geraet.eingaenge) > 1 or quelle.eingang:
@@ -130,8 +140,20 @@ def ffmpeg_befehl(opts: Options, quelle: Quelle, kanal: Kanal, geraet: Geraet | 
     befehl = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", *eingabe]
     if filter_:
         befehl += ["-vf", ",".join(filter_)]
-    befehl += ["-f", "image2pipe", "-c:v", "mjpeg", "-q:v", str(max(2, min(31, opts.qualitaet))), "-"]
+    befehl += ["-f", "image2pipe", "-c:v", "mjpeg", "-q:v", str(max(2, min(31, opts.qualitaet))), "-flush_packets", "1", "-"]
     return befehl
+
+
+async def feste_bildrate(pfad: str) -> None:
+    """Webcams verlängern bei wenig Licht die Belichtung und liefern dann
+    weniger Bilder – das Bild kommt später an. Mit exposure_auto_priority=0
+    bleibt die Bildrate fest (das Bild wird eher etwas dunkler). Kennt die
+    Kamera den Regler nicht, passiert nichts."""
+    with contextlib.suppress(OSError):
+        proc = await asyncio.create_subprocess_exec(
+            "v4l2-ctl", "-d", pfad, "-c", "exposure_auto_priority=0",
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        await proc.wait()
 
 
 def vorstufe(opts: Options, quelle: Quelle, geraet: Geraet | None, kanal: Kanal | None = None) -> list[str] | None:
@@ -275,6 +297,8 @@ class Erfassung:
             textdatei = Path(f.name)
         befehl = ffmpeg_befehl(self.opts, quelle, kanal, self.geraet, textdatei)
         vor_befehl = vorstufe(self.opts, quelle, self.geraet, kanal)
+        if self.geraet is not None and not self.geraet.normen and quelle.geraet.startswith("/dev/"):
+            await feste_bildrate(quelle.geraet)
         _LOGGER.debug("Starte %s%s", " ".join(vor_befehl) + " | " if vor_befehl else "", " ".join(befehl))
         vor: asyncio.subprocess.Process | None = None
         try:

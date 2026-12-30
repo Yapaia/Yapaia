@@ -42,6 +42,9 @@ class Geraet:
     # Bildgrößen „BxH“ (größte zuerst), wenn der Treiber sie nennt -- bei
     # Webcams aus `--list-formats-ext`. Leer: es gelten `aufloesungen()`.
     groessen: list[str] = field(default_factory=list)
+    # Größen, die die Kamera schon als MJPEG liefert: dann reicht Vision die
+    # Bilder unverändert durch (schneller, weniger CPU), siehe aufnahme.py.
+    mjpeg_groessen: list[str] = field(default_factory=list)
 
     @property
     def beschreibung(self) -> str:
@@ -93,6 +96,16 @@ def groessen_aus(text: str) -> list[str]:
     return sorted(gefunden, key=lambda g: (-gefunden[g], g))
 
 
+def mjpeg_groessen_aus(text: str) -> list[str]:
+    """Nur die Größen des Formats MJPG aus `v4l2-ctl --list-formats-ext`."""
+    teile = re.split(r"^\s*\[\d+\]:\s*", text, flags=re.M)
+    raus: list[str] = []
+    for teil in teile:
+        if re.match(r"'MJPG'", teil):
+            raus += [g for g in groessen_aus(teil) if g not in raus]
+    return raus
+
+
 PAL_GROESSEN = ["720x576", "704x576", "640x480", "352x288", "320x240"]
 NTSC_GROESSEN = ["720x480", "704x480", "640x480", "352x240", "320x240"]
 
@@ -125,7 +138,8 @@ def geraete() -> list[Geraet]:
                 normen=normen,
                 # Analoge Grabber melden nur, was der Chip kann; die Größen dort
                 # bestimmt die Norm (`aufloesungen`).
-                groessen=[] if normen else groessen_aus(_v4l2(pfad, "--list-formats-ext")),
+                groessen=[] if normen else groessen_aus(formate := _v4l2(pfad, "--list-formats-ext")),
+                mjpeg_groessen=[] if normen else mjpeg_groessen_aus(formate),
             )
         )
     return raus

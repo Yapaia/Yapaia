@@ -203,7 +203,12 @@ class Guide:
             nr += 1
             self.render_ms = (time.monotonic() - t0) * 1000
             self._melden()
-            self._halt.wait(max(0.0, takt - (time.monotonic() - t0)))
+            if not self.demo and self.kamera.lebt:
+                # auf das nächste Kamerabild warten statt auf einen festen Takt:
+                # jedes neue Bild wird sofort verarbeitet (weniger Verzögerung)
+                self.kamera.neues_bild(timeout=takt * 2)
+            else:
+                self._halt.wait(max(0.0, takt - (time.monotonic() - t0)))
 
     def _ein_bild(self, nr: int) -> None:
         kam = self.kam
