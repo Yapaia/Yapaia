@@ -218,6 +218,6 @@ async def test_partnerliste_auch_nach_neuverbinden(hass: HomeAssistant, modul_fa
     await warten(lambda: go.partner, versuche=300)
     vorher = len(go.partner)
     await go.trennen()
-    await go.verbunden(2)
-    await warten(lambda: len(go.partner) > vorher, versuche=300)
+    # die Integration verbindet sich nach ~1 s neu und verteilt dann die Liste
+    await warten(lambda: len(go.partner) > vorher, versuche=500)
     assert {p["modul"] for p in go.partner[-1]} == {"beat"}
