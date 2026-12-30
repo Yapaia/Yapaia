@@ -185,6 +185,7 @@ class Erfassung:
         self._abos: dict[int, set[asyncio.Queue[bytes]]] = {n: set() for n in self.kanaele}
         self._bedarf = 0.0
         self._task: asyncio.Task | None = None
+        self._gestartet = 0.0
         self._neues_bild = asyncio.Event()
         self.laeuft = False
         self.fehler: str | None = None
@@ -242,6 +243,17 @@ class Erfassung:
 
     def _sicherstellen(self) -> None:
         if self._task is None or self._task.done():
+            self._gestartet = time.monotonic()
+            self._task = asyncio.create_task(self._schleife(), name=f"aufnahme {self.pfad}")
+            return
+        # Wächter: läuft die Aufnahme angeblich, liefert aber schon lange kein
+        # Bild mehr (z. B. nach mehreren Neustarts kurz hintereinander), neu
+        # anwerfen. Zuschauer fragen ohnehin immer wieder nach – das genügt als Takt.
+        letztes = max(self.zeit.values(), default=0.0)
+        if time.monotonic() - max(letztes, self._gestartet) > 2 * STILLE_S:
+            _LOGGER.warning("%s: seit %d s kein Bild – Aufnahme wird neu gestartet", self.pfad, 2 * STILLE_S)
+            self._gestartet = time.monotonic()
+            self._task.cancel()
             self._task = asyncio.create_task(self._schleife(), name=f"aufnahme {self.pfad}")
 
     def neu_starten(self, nummer: int) -> None:
@@ -259,8 +271,16 @@ class Erfassung:
         async def danach() -> None:
             # Erst wenn der alte ffmpeg das Gerät freigegeben hat -- sonst
             # bekäme der neue „Device or resource busy“.
-            with contextlib.suppress(asyncio.CancelledError):
+            try:
                 await alt
+            except asyncio.CancelledError:
+                # Nur den Abbruch des ALTEN Laufs schlucken. Wird dieser neue
+                # Lauf selbst abgebrochen (zweiter Neustart kurz danach), muss
+                # das durchgehen – sonst laufen zwei Schleifen oder keine.
+                task = asyncio.current_task()
+                if task is not None and task.cancelling():
+                    raise
+            self._gestartet = time.monotonic()
             await self._schleife()
 
         self._task = asyncio.create_task(danach(), name=f"aufnahme {self.pfad}")
