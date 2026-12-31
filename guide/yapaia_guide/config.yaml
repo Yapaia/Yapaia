@@ -1,5 +1,5 @@
 name: Yapaia Guide
-version: "0.2.2"
+version: "0.3.0"
 slug: yapaia_guide
 description: >-
   Abbiegehinweise im Live-Kamerabild (AR-Navigation) mit Spur- und
@@ -34,8 +34,8 @@ options:
   ausgabe_aufloesung: wie_erkennung
   bilder_pro_sekunde: 15
   qualitaet: 80
-  kamera_hoehe_m: 2.1
-  kamera_neigung_grad: 6.0
+  kamera_hoehe_m: 2.0
+  kamera_neigung_grad: 15.0
   kamera_bildwinkel_grad: 60.0
   kamera_versatz_m: 0.0
   kalibrierung: true

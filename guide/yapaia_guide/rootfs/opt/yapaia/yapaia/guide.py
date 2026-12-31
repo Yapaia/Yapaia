@@ -58,6 +58,9 @@ class Guide:
         self.tempo = TempoZusammen(opts.kamera_tempolimit_m)
         self.spur = Spurerkennung(self.kam)
         self.kal = Kalibrierung(self.kam, hoehe_auto=opts.kamera_hoehe_auto) if opts.kalibrierung else None
+        self._kal_gespeichert = time.monotonic()
+        if self.kal is not None:
+            self._kalibrierung_laden()
         self.schilder = Schilderkennung()
         self.schilder_an = opts.schildererkennung
         self.spur_an = opts.spurerkennung
@@ -72,11 +75,39 @@ class Guide:
         self.zuschauer = 0
         self.standbild_bis = 0.0           # Standbild angefragt: kurz rechnen
         self.render_ms = 0.0
+        self._bildzeiten: list[tuple[float, float]] = []
         # Zustand fürs Protokoll
         self.werte: dict[str, Any] = {}
         self._abos: list[tuple[asyncio.AbstractEventLoop, asyncio.Queue]] = []
         self._halt = threading.Event()
         self._faden = threading.Thread(target=self._schleife, daemon=True)
+
+    # --- gelernte Kalibrierung über Neustarts merken -----------------------
+    def _kalibrierung_laden(self) -> None:
+        """Zuletzt gelernte Neigung/Drehung als Startwert – sonst braucht die
+        Selbstkalibrierung nach jedem Start Minuten (Testfahrt: ~2 min)."""
+        import json
+        from .config import DATA_DIR
+        try:
+            d = json.loads((DATA_DIR / "kalibrierung.json").read_text())
+        except (OSError, ValueError):
+            return
+        if abs(d.get("einbau_neigung", self.opts.kamera_neigung_grad) - self.opts.kamera_neigung_grad) > 0.01:
+            return                                      # Einbau-Option geändert: neu lernen
+        self.kam.neigung_grad = float(d.get("neigung_grad", self.kam.neigung_grad))
+        self.kam.gier_grad = float(d.get("gier_grad", 0.0))
+        self.spur.modell_neu()
+        _LOGGER.info("Kalibrierung geladen: Neigung %.1f°, Drehung %.1f°", self.kam.neigung_grad, self.kam.gier_grad)
+
+    def _kalibrierung_speichern(self) -> None:
+        import json
+        from .config import DATA_DIR
+        try:
+            (DATA_DIR / "kalibrierung.json").write_text(json.dumps({
+                "neigung_grad": round(self.kam.neigung_grad, 2), "gier_grad": round(self.kam.gier_grad, 2),
+                "einbau_neigung": self.opts.kamera_neigung_grad}))
+        except OSError:
+            pass
 
     # --- Verbindung zu anderen Modulen ------------------------------------
     def partner(self, liste: list[dict]) -> None:
@@ -152,6 +183,11 @@ class Guide:
         self._abos = [(lo, qq) for lo, qq in self._abos if qq is not q]
 
     # --- Bildausgabe ----------------------------------------------------------
+    @property
+    def render_ms_max(self) -> float:
+        """Längste Bildzeit der letzten Minute."""
+        return max((m for _, m in self._bildzeiten), default=0.0)
+
     def zuschauen(self, ja: bool) -> None:
         with self.bedingung:
             self.zuschauer += 1 if ja else -1
@@ -202,6 +238,10 @@ class Guide:
                 self._halt.wait(1)
             nr += 1
             self.render_ms = (time.monotonic() - t0) * 1000
+            # Diagnose: lange Bilder merken (Hänger auf der Anzeige finden)
+            self._bildzeiten = [(z, m) for z, m in self._bildzeiten if t0 - z < 60] + [(t0, self.render_ms)]
+            if self.render_ms > 300:
+                _LOGGER.warning("Bild dauerte %.0f ms", self.render_ms)
             self._melden()
             if not self.demo and self.kamera.lebt:
                 # auf das nächste Kamerabild warten statt auf einen festen Takt:
@@ -242,10 +282,15 @@ class Guide:
                 _LOGGER.info("Schild erkannt: %s km/h", neu.wert)
         self._spurlage = None
         # Selbstkalibrierung (nicht in der Demo: dort ist das Modell exakt)
-        if self.kal is not None and roh is not None and self.kamera.lebt and nr % 3 == 0:
+        # unter ~5 km/h nicht kalibrieren: im Stand gibt es keinen Fluchtpunkt der
+        # Straße, nur Störkanten (Testfahrt: Neigung kippte im Stand auf 3°)
+        if self.kal is not None and roh is not None and self.kamera.lebt and nr % 3 == 0 and self._tempo_ms() > 1.4:
             vorher = self.spur.vorher
             if self.kal.aktualisieren(frame, vorher.roh_breite_m if vorher else None):
                 self.spur.modell_neu()
+            if time.monotonic() - self._kal_gespeichert > 60 and self.kal.punkt is not None:
+                self._kal_gespeichert = time.monotonic()
+                self._kalibrierung_speichern()
             self.spur.sicht_z = self.kal.sicht_z
         if echtes_bild and self.spur_an:
             self._spurlage = self.spur.erkenne(frame)

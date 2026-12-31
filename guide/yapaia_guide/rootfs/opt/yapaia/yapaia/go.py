@@ -238,6 +238,22 @@ class GoFahrt:
         return float(self.route.kum[self.route.maneuvers[index]["begin_shape_index"]])
 
 
+VORAUS_S = 0.3
+
+
+def _fix_alter(fix: dict, empfangen_vor: float) -> float:
+    """Alter des GPS-Punkts in s: aus seiner Messzeit (UTC), sonst seit Empfang."""
+    try:
+        from datetime import datetime
+        gemessen = datetime.fromisoformat(str(fix["ts"]).replace("Z", "+00:00")).timestamp()
+        alter = time.time() - gemessen
+        if 0 <= alter < 3:
+            return alter
+    except (KeyError, ValueError):
+        pass
+    return max(0.0, empfangen_vor)
+
+
 class GoLive:
     """Liest den laufenden Navigationsstand aus Go (Abfrage im Hintergrund)."""
 
@@ -264,17 +280,35 @@ class GoLive:
                 pass
             time.sleep(0.5)
 
+    def _bis_manoever(self, s: float) -> float:
+        for mv in self.route.maneuvers[1:]:
+            sm = float(self.route.kum[min(mv["begin_shape_index"], len(self.route.kum) - 1)])
+            if sm > s:
+                return sm - s
+        return 1e9
+
     def lage(self, Lage):
         if not self.route or not self.fix or self.zustand.get("status") not in ("navigating", "off_route"):
             return None
         xy = self.route.lokal(np.array([[self.fix["lat"], self.fix["lon"]]]))[0]
         v = self.fix.get("speed") or 0.0
         s_fix = self.route.projizieren(xy[None, :], self.s)
-        # zwischen den GPS-Punkten mit Tempo weiterrechnen
-        s = s_fix + v * (time.monotonic() - self.fix_zeit)
+        # Vom GPS-Punkt aus mit Tempo vorausrechnen: um sein Alter (Messzeit laut
+        # GPS) plus VORAUS_S – so weit hinkt das Kamerabild auf der Anzeige
+        # hinterher (Testfahrt 31.12.: Anzeige im Mittel 0,4 s hinter dem Bild).
+        alter = _fix_alter(self.fix, time.monotonic() - self.fix_zeit)
+        s = s_fix + v * (alter + VORAUS_S)
         self.s = s if self.s is None else 0.7 * self.s + 0.3 * s if abs(self.s - s) < 30 else s
-        kurs_route = self.route.kurs_geglaettet(self.s)
-        kurs = math.radians(self.fix["heading"]) if self.fix.get("heading") is not None and v > 2 else kurs_route
+        # Kurs: Der GPS-Kurs hinkt in Kurven bis zu 40° hinterher. Nahe am Manöver
+        # oder wenn er deutlich von der Route abweicht, gilt die Richtung des
+        # Routenstücks (ohne Vorausschau – die verfälscht gerade das Abbiegen).
+        kurs_route = self.route.punkt(self.s)[1]
+        kurs = kurs_route
+        gps = self.fix.get("heading")
+        if gps is not None and v > 2 and self._bis_manoever(self.s) > 60:
+            k = math.radians(gps)
+            if abs((k - kurs_route + math.pi) % (2 * math.pi) - math.pi) < math.radians(10):
+                kurs = k
         lg = lage_aus(self.route, self.s, kurs, v, self.land, Lage)
         lg.strassen_winkel = (kurs_route - kurs + math.pi) % (2 * math.pi) - math.pi
         return lg

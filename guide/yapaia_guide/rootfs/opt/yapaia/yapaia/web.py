@@ -27,7 +27,7 @@ async def seite(request: web.Request) -> web.Response:
 
 async def status(request: web.Request) -> web.Response:
     g: Guide = request.app["guide"]
-    return web.json_response({"render_ms": round(g.render_ms, 1), "zuschauer": g.zuschauer, **g.zustand()})
+    return web.json_response({"render_ms": round(g.render_ms, 1), "render_ms_max": round(g.render_ms_max, 1), "zuschauer": g.zuschauer, **g.zustand()})
 
 
 async def bild(request: web.Request) -> web.Response:
