@@ -12,6 +12,7 @@ Ablauf je Bild:
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 
 import cv2
@@ -20,6 +21,7 @@ import numpy as np
 MPP_X, MPP_Z = 0.05, 0.10          # Meter pro Pixel in der Vogelperspektive
 X_MAX, Z_MIN, Z_MAX = 6.0, 6.0, 36.0
 NAH_BIS = 20.0                     # Histogramm nur im Nahbereich (Kurven)
+PENDEL_S = 1.5                     # Spurwechsel-Beruhigung (s)
 
 
 @dataclass
@@ -49,6 +51,7 @@ class Spurerkennung:
         self.sicht_z: float | None = None
         self.vorher: Spurlage | None = None
         self.linien_vorher: list[float] = []
+        self._letzter_wechsel: tuple[int, float] = (0, 0.0)
         self.spur_index: int | None = None
         self.bev = None
         self.maske = None
@@ -92,15 +95,15 @@ class Spurerkennung:
         xs = [self._am_fahrzeug(maske, float(np.mean(g))) for g in gruppen]
 
         lage = Spurlage()
-        links = [x for x in xs if -4.5 < x < 0]
-        rechts = [x for x in xs if 0 <= x < 4.5]
+        links = [x for x in xs if -5.0 < x < 0]
+        rechts = [x for x in xs if 0 <= x < 5.0]
         lage.links_m = max(links) if links else None
         lage.rechts_m = min(rechts) if rechts else None
         breite_vorher = self.vorher.breite_m if self.vorher else 3.6
         if lage.links_m is not None and lage.rechts_m is not None:
             b = lage.rechts_m - lage.links_m
             lage.roh_breite_m = b
-            if 2.5 < b < 4.6:
+            if 2.5 < b < 5.0:
                 lage.breite_m = b
                 lage.sicher = True
             else:
@@ -134,6 +137,7 @@ class Spurerkennung:
         self.linien_vorher = xs
         if not lage.sicher and v is not None:              # unsicher: Versatz halten
             lage.versatz_m = v.versatz_m if lage.links_m is None and lage.rechts_m is None else lage.versatz_m
+        lage.wechsel = self._beruhigen(lage.wechsel)
         if lage.wechsel and self.spur_index is not None:
             self.spur_index += lage.wechsel
         self.vorher = lage
@@ -155,13 +159,39 @@ class Spurerkennung:
         self.steigungen[round(float(achse), 3)] = float(steigung)
         return float(achse)
 
+    def _beruhigen(self, wechsel: int) -> int:
+        """Spurwechsel gegen Flackern (Testfahrt: 116 rohe Wechsel, davon 103 als
+        +1/−1-Paare binnen einer Sekunde). Ein Gegenwechsel kurz nach einem
+        Wechsel nimmt diesen zurück; derselbe Wechsel kurz danach zählt nicht."""
+        if not wechsel:
+            return 0
+        jetzt = time.monotonic()
+        letzter, zeit = self._letzter_wechsel
+        if letzter and jetzt - zeit < PENDEL_S:
+            if wechsel == -letzter:                      # Pendeln: zurücknehmen
+                self._letzter_wechsel = (0, 0.0)
+                return wechsel                           # hebt den vorigen auf
+            return 0                                     # doppelt gezählt
+        self._letzter_wechsel = (wechsel, jetzt)
+        return wechsel
+
     def _art(self, maske, x: float | None) -> str | None:
+        """Linienart nur im sichtbaren Nahbereich und entlang der gemessenen
+        Neigung der Linie (in Kurven läuft sie sonst aus dem Band → „gestrichelt“)."""
         if x is None:
             return None
-        sp = int(x / MPP_X + self.wb / 2)
-        band = maske[:self.nah_bis, max(0, sp - 3):sp + 4]
-        anteil = float((band.max(axis=1) > 0).mean())
-        if anteil > 0.75:
+        k = getattr(self, "steigungen", {}).get(round(x, 3), 0.0)
+        zeilen = range(self.nah_ab, self.nah_bis)
+        if not zeilen:
+            return None
+        treffer = 0
+        for r in zeilen:
+            z = Z_MAX - r * MPP_Z
+            sp = int((x + k * z) / MPP_X + self.wb / 2)
+            if 3 <= sp < self.wb - 3 and maske[r, sp - 3:sp + 4].any():
+                treffer += 1
+        anteil = treffer / len(zeilen)
+        if anteil > 0.7:
             return "durchgezogen"
         return "gestrichelt" if anteil > 0.12 else None
 

@@ -28,8 +28,8 @@ class Options:
     bilder_pro_sekunde: int = 15
     qualitaet: int = 80
     # Kameramodell (Einbau hinter der Windschutzscheibe)
-    kamera_hoehe_m: float = 2.1
-    kamera_neigung_grad: float = 6.0
+    kamera_hoehe_m: float = 2.0
+    kamera_neigung_grad: float = 15.0
     kamera_bildwinkel_grad: float = 60.0
     kamera_versatz_m: float = 0.0
     # Neigung und Drehung laufend aus dem Fluchtpunkt der Fahrbahn bestimmen

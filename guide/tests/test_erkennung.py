@@ -29,3 +29,21 @@ def test_genau_ein_spurwechsel_zur_ausfahrspur():
     assert len(wechsel) == 1 and wechsel[0][1] == 1
     assert 312 <= wechsel[0][0] <= 328        # dort wird die Linie überfahren
     assert spur == 3                          # Ausfahrspur
+
+
+def test_pendelnder_spurwechsel_wird_zurueckgenommen():
+    from yapaia.spur import Spurerkennung
+    erk = Spurerkennung(bild.Kamera())
+    assert erk._beruhigen(+1) == +1
+    assert erk._beruhigen(-1) == -1          # hebt den vorigen auf (Pendeln)
+    assert erk._beruhigen(+1) == +1          # neuer, echter Wechsel
+    assert erk._beruhigen(+1) == 0           # doppelt gezählt
+
+
+def test_fix_alter():
+    import time
+    from datetime import datetime, timezone
+    from yapaia.go import _fix_alter
+    ts = datetime.fromtimestamp(time.time() - 0.6, timezone.utc).isoformat().replace("+00:00", "Z")
+    assert 0.5 < _fix_alter({"ts": ts}, 9.0) < 0.8
+    assert _fix_alter({}, 0.4) == 0.4
