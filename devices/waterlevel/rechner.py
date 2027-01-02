@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Rechner für die Elektroden des kapazitiven Füllstandssensors.
+"""
+Rechner für die Elektroden des kapazitiven Füllstandssensors.
+
+Hinweis (Messung 02.01.2027): Der Rechner vernachlässigt die Randfelder. Er
+unterschätzt schmale Bahnen deutlich (vorhergesagt S5/S1 ≈ 6,2, gemessen ≈ 2,7).
+Gemessen: fester Anteil ~70 k/cm plus ~200 k/cm je mm Bahnbreite (0,5 ms Messfenster).
+Für Absolutwerte die Messung in pcb/testplatine/README.md nehmen.
 
 Modell: Leitungswasser ist leitfähig und wirkt wie eine Platte. Gemessen wird
 die Kapazität Messbahn -> Isolierung -> Wasser -> Isolierung -> GND-Gegenelektrode.

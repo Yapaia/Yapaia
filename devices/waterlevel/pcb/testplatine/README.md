@@ -24,7 +24,7 @@ gleichzeitig gemessen.
 
 - **Kopf** (oben, 39,5 mm, bleibt trocken): XIAO ESP32S3 (U1, Bauteilseite
   oben, USB-C zeigt nach links über die Platinenkante), Serienwiderstände
-  R1–R7 (510 Ω, **bedrahtet**, stehend im 2,54-mm-Raster, versetzt in zwei
+  R1–R7 (470 Ω, **bedrahtet**; ursprünglich 510 Ω geplant, stehend im 2,54-mm-Raster, versetzt in zwei
   Reihen) direkt an den Pins, zwei M3-Löcher zum Aufhängen.
   Rückseite: GND als Gitter (wie von Espressif empfohlen).
 - **Finger** (60 mm lang, 14 mm breit): mittig die Messbahn, links und rechts
@@ -84,7 +84,7 @@ offenen Enden der Messbahnen (gewollt: Elektroden).
 
 ## Bestücken und Anschließen
 
-1. R1–R7: 510 Ω, bedrahtet (z. B. Metallschicht 0,25 W, Bauform 0207).
+1. R1–R7: 470 Ω (gebaut; 510 Ω geht ebenso – alle sieben gleich), bedrahtet (z. B. Metallschicht 0,25 W, Bauform 0207).
    **Stehend** einbauen: Körper auf das Pad mit dem Kreis im Bestückungsdruck,
    den anderen Draht oben umbiegen und ins Nachbarloch. Keine SMD-Teile.
 2. XIAO ESP32S3 mit zwei 7-poligen Stiftleisten einlöten (oder Buchsenleisten,
@@ -111,3 +111,47 @@ offenen Enden der Messbahnen (gewollt: Elektroden).
 
 Auswerten: Rohwert je cm und Rauschen je Kanal → Bahnbreite für die Sonde
 festlegen, `rechner.py` mit der gemessenen Kapazität je mm abgleichen.
+
+## Ergebnis der Messung (02.01.2027)
+
+Gebaut mit R1–R7 = 470 Ω, geflasht mit `testplatine.yaml` (Gerätename
+`wltest`). Leitungswasser, zwei Durchgänge 1–5 cm, von Hand gehalten, je 45 s.
+
+**Messfenster:** Mit dem Standard (27,3 ms) laufen alle Kanäle über (fest
+4194303). Deshalb `measurement_duration: 0.2ms`. Die Werte ändern sich im
+gleichen Verhältnis wie das Messfenster: 0,5 ms → 0,2 ms gibt auf allen Kanälen
+genau das 0,40-Fache, und das Rauschen sinkt mit. Bei 0,2 ms liegen die Werte
+trocken bei S1–S6 ≈ 103–134 k und S7 ≈ 91 k, das Rauschen bei ±23–78.
+
+Anstieg je cm (bei 0,5 ms):
+
+| Kanal | Bahn | k/cm |
+|---|---|---|
+| S1 | 0,15 mm | ~100 |
+| S2 | 0,2 mm | ~116 |
+| S3 | 0,3 mm | ~141 |
+| S4 | 0,5 mm | ~183 |
+| S5 | 1,0 mm | ~271 |
+| S6 | 3,0 mm | ~483 |
+| S7 | leer | +1,3 k gesamt (Übersprechen < 0,3 %) |
+
+- **Linear:** höchstens ~2 mm Abweichung von einer Geraden. Das ist die
+  Genauigkeit des Eintauchens von Hand.
+- **Wiederholbar:** Alle Kanäle weichen zwischen den Durchgängen um dieselben
+  Millimeter ab, untereinander stimmen sie auf ±0,5 mm überein. Die
+  Abweichung kommt vom Eintauchen, nicht vom Sensor.
+- **Nicht proportional zur Bahnbreite:** Es gibt einen festen Anteil von
+  ~70 k/cm (Randfelder) plus ~200 k/cm je mm Breite. S6 liegt darunter, weil
+  seine GND-Streifen zu schmal sind. `rechner.py` vernachlässigt die Randfelder
+  und unterschätzt schmale Bahnen: vorhergesagt S5/S1 ≈ 6,2, gemessen ≈ 2,7.
+- **Herausziehen:** S3, S5 und S6 sind nach ~20 s auf < 0,2 mm zurück. S1 und S2
+  zeigen 45–60 s lang noch 0,2–1 mm, weil ein Tropfen auf einer schmalen Bahn
+  stärker zählt.
+- **Rauschen:** trocken (0,5 ms) ±100–300 ≈ 0,02–0,03 mm. Im Wasser, von Hand
+  gehalten, etwa 7-fach (Bewegung, Wellen).
+- **Große Werte:** S6 stieg bis ~2,5 Mio. Anstieg weiter etwa gleichmäßig. Das
+  entspricht einer 0,2-mm-Bahn bei ~21 cm.
+
+Drift- und Schrumpfschlauch-Test sind vorerst nicht geplant. Die Rohdaten und
+die Auswertung liegen auf der Claude-Voice-VM unter
+`/home/voice/waterlevel-messungen/2027-01-02-leitungswasser/`.
