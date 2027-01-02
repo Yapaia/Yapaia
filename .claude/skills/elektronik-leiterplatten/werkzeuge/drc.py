@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DRC für eine KiCad-7-Platine ohne GUI (kicad-cli 7 kann keinen DRC).
+"""DRC für eine KiCad-Platine (7–10) ohne GUI (kicad-cli 7 kann keinen DRC).
 
 Aufruf: python3 drc.py platine.kicad_pcb
 Gibt die Verstöße gruppiert aus. Exit 1 bei Fehlern außer den hier
@@ -16,7 +16,8 @@ HARMLOS = {"lib_footprint_issues"}   # Footprints ohne Bibliothekseintrag (aus S
 pfad = sys.argv[1]
 bericht = "/tmp/drc-bericht.rpt"
 board = pcbnew.LoadBoard(pfad)
-pcbnew.WriteDRCReport(board, bericht, pcbnew.EDA_UNITS_MILLIMETRES, True)
+einheit = getattr(pcbnew, "EDA_UNITS_MILLIMETRES", None) or pcbnew.EDA_UNITS_MM  # KiCad 7 / ab 8
+pcbnew.WriteDRCReport(board, bericht, einheit, True)
 text = open(bericht).read()
 typen = Counter(re.findall(r"^\[([a-z_]+)\]", text, re.M))
 for t, n in typen.most_common():

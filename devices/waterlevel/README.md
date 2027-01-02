@@ -5,7 +5,7 @@ einer langen Leiterplatte als Sonde. Die Sonde hängt im Tank, ihre Leiterbahnen
 sind nur durch den Lötstopplack (oder zusätzlich eine Beschichtung) vom Wasser
 getrennt. Der ESP32 misst die Kapazität über seinen Touch-Eingang.
 
-Stand: **Testplatine v2 gebaut und ausgemessen (02.01.2027)**. Ergebnis und Empfehlung für die 50-cm-Sonde siehe unten und in [`pcb/testplatine/`](pcb/testplatine/README.md#ergebnis-der-messung-02012027).
+Stand: **Testplatine v2 gebaut und ausgemessen (02.01.2027), Sonde 50 cm gezeichnet** ([`pcb/sonde/`](pcb/sonde/)). Ergebnis und Empfehlung für die 50-cm-Sonde siehe unten und in [`pcb/testplatine/`](pcb/testplatine/README.md#ergebnis-der-messung-02012027).
 
 | Datei | Inhalt |
 |---|---|
@@ -172,7 +172,7 @@ Erkenntnisse:
 - Gemessen bis ~21 cm gleichmäßig (umgerechnet auf die 0,2-mm-Bahn). Darüber
   ist es eine Hochrechnung. Im Tank einmal leer/voll kalibrieren. Ist der Tank
   nicht überall gleich breit, braucht es eine Tabelle Pegel → Liter.
-- Vor der Bestellung die maximale Platinenlänge beim Fertiger prüfen (gesamt ~54 cm).
+- Gezeichnet: [`pcb/sonde/`](pcb/sonde/README.md) (30 × 544 mm). Vor der Bestellung Länge/Preis beim Fertiger prüfen.
 - Offenes Risiko: Lötstopplack unter Dauer-Unterwasser. Nach einigen Wochen im
   Tank die Werte gegen einen Referenzwert beobachten.
 
@@ -183,7 +183,7 @@ Erkenntnisse:
    1,0 / 3,0 mm, zwei davon für den Schrumpfschlauch-Test).
 2. Bahnbreite und Variante festlegen, Rechner mit gemessener Kapazität/mm
    abgleichen.
-3. Sonde 500 mm in KiCad zeichnen (Ordner `pcb/`), mit Kopf für das ESP-Board.
+3. ~~Sonde 500 mm in KiCad zeichnen~~ erledigt – [`pcb/sonde/`](pcb/sonde/); als Nächstes bestellen.
 4. `waterlevel.yaml` am echten Gerät testen, in `devices/esphome/` übernehmen.
 
 ## Quellen
