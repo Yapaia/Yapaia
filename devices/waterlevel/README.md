@@ -5,7 +5,7 @@ einer langen Leiterplatte als Sonde. Die Sonde hängt im Tank, ihre Leiterbahnen
 sind nur durch den Lötstopplack (oder zusätzlich eine Beschichtung) vom Wasser
 getrennt. Der ESP32 misst die Kapazität über seinen Touch-Eingang.
 
-Stand: **Konzept und Testplatine v2 mit XIAO ESP32S3** (bestellfertig), noch nichts am Gerät geprüft.
+Stand: **Testplatine v2 gebaut und ausgemessen (02.01.2027)**. Ergebnis und Empfehlung für die 50-cm-Sonde siehe unten und in [`pcb/testplatine/`](pcb/testplatine/README.md#ergebnis-der-messung-02012027).
 
 | Datei | Inhalt |
 |---|---|
@@ -97,7 +97,7 @@ Erkenntnisse:
 
 ```
    ┌──────────────────────┐  ← Kopf (über dem Tank, trocken)
-   │  ESP32-S3-Modul/Board│     Touch-Pin → 510 Ω → Messbahn (Zuleitung < 20 mm)
+   │  ESP32-S3-Modul/Board│     Touch-Pin → 470 Ω → Messbahn (Zuleitung < 20 mm)
    │  12 V → 3,3 V, Stecker│
    ├──────────────────────┤  ← Tankdeckel / Durchführung
    │▓▓▓▓▓  │   │  ▓▓▓▓▓▓▓│
@@ -155,9 +155,30 @@ Erkenntnisse:
   Modell nicht mehr, Kalibrierung ändert sich.
 - Störungen von Wasserpumpe/12-V-Leitungen auf die Messbahn.
 
+## Empfehlung für die 50-cm-Sonde (nach der Messung)
+
+- Ziel: 1–5 mm Genauigkeit reichen (Tank ~100 l, also ~1 l pro mm).
+- **Messbahn 0,2 mm**, sonst dieselbe Geometrie wie auf der Testplatine:
+  - Finger 14 mm breit, GND-Streifen beidseitig mit 1,5 mm Abstand (Vorder- und
+    Rückseite), unter der Messbahn kein Kupfer
+  - nur Lötstopplack, im Nassbereich keine Durchkontaktierungen, Kupfer endet
+    3 mm vor der Unterkante
+  - ESP direkt im Kopf, **470 Ω** am Pin, Zuleitung < 20 mm
+  - gleiche Lackfarbe (grün)
+- **`measurement_duration` 0,1–0,2 ms** (steht in `waterlevel.yaml`).
+  Hochgerechnet bei 0,2 ms: ~46 k/cm, bei 50 cm voll also ~2,3 Mio. Anstieg
+  plus ~0,3 Mio. trocken ≈ 2,6 Mio., das sind ~60 % von 4,19 Mio. Mit 0,1 ms
+  ≈ 1,3 Mio. Beides ist weit feiner als 1 mm.
+- Gemessen bis ~21 cm gleichmäßig (umgerechnet auf die 0,2-mm-Bahn). Darüber
+  ist es eine Hochrechnung. Im Tank einmal leer/voll kalibrieren. Ist der Tank
+  nicht überall gleich breit, braucht es eine Tabelle Pegel → Liter.
+- Vor der Bestellung die maximale Platinenlänge beim Fertiger prüfen (gesamt ~54 cm).
+- Offenes Risiko: Lötstopplack unter Dauer-Unterwasser. Nach einigen Wochen im
+  Tank die Werte gegen einen Referenzwert beobachten.
+
 ## Nächste Schritte
 
-1. **Testplatine** bestellen und ausmessen – siehe
+1. ~~**Testplatine** bestellen und ausmessen~~ erledigt (02.01.2027) – siehe
    [`pcb/testplatine/`](pcb/testplatine/) (Bahnen 0,15 / 0,2 / 0,3 / 0,5 /
    1,0 / 3,0 mm, zwei davon für den Schrumpfschlauch-Test).
 2. Bahnbreite und Variante festlegen, Rechner mit gemessener Kapazität/mm

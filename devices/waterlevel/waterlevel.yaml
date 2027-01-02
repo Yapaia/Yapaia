@@ -32,6 +32,9 @@ captive_portal:
 
 esp32_touch:
   setup_mode: false
+  # 0,1–0,2 ms: mit der 0,2-mm-Bahn ~2,6 Mio. bei 50 cm voll (0,2 ms), also ~60 % des
+  # 22-Bit-Bereichs. Der Standard (27,3 ms) läuft über. Siehe README, Messung 02.01.2027.
+  measurement_duration: 0.2ms
 
 binary_sensor:
   # Nur als Träger für den Rohwert; Schwelle so hoch, dass er nie auslöst.

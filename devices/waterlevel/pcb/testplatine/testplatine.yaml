@@ -32,6 +32,9 @@ captive_portal:
 
 esp32_touch:
   setup_mode: true
+  # Der Standard (27,3 ms) lässt alle Kanäle überlaufen: sie stehen dann fest auf
+  # 4194303 (22-Bit-Maximum, auch der Leerkanal S7). Gemessen am 02.01.2027.
+  measurement_duration: 0.2ms
 
 binary_sensor:
   - platform: esp32_touch
@@ -75,7 +78,7 @@ sensor:
     name: "Rohwert S1 (0,15 mm)"
     accuracy_decimals: 0
     state_class: measurement
-    update_interval: 1s
+    update_interval: 250ms
     lambda: return id(touch_s1).get_value();
     filters:
       - median:
@@ -85,7 +88,7 @@ sensor:
     name: "Rohwert S2 (0,2 mm)"
     accuracy_decimals: 0
     state_class: measurement
-    update_interval: 1s
+    update_interval: 250ms
     lambda: return id(touch_s2).get_value();
     filters:
       - median:
@@ -95,7 +98,7 @@ sensor:
     name: "Rohwert S3 (0,3 mm)"
     accuracy_decimals: 0
     state_class: measurement
-    update_interval: 1s
+    update_interval: 250ms
     lambda: return id(touch_s3).get_value();
     filters:
       - median:
@@ -105,7 +108,7 @@ sensor:
     name: "Rohwert S4 (0,5 mm)"
     accuracy_decimals: 0
     state_class: measurement
-    update_interval: 1s
+    update_interval: 250ms
     lambda: return id(touch_s4).get_value();
     filters:
       - median:
@@ -115,7 +118,7 @@ sensor:
     name: "Rohwert S5 (1,0 mm)"
     accuracy_decimals: 0
     state_class: measurement
-    update_interval: 1s
+    update_interval: 250ms
     lambda: return id(touch_s5).get_value();
     filters:
       - median:
@@ -125,7 +128,7 @@ sensor:
     name: "Rohwert S6 (3,0 mm)"
     accuracy_decimals: 0
     state_class: measurement
-    update_interval: 1s
+    update_interval: 250ms
     lambda: return id(touch_s6).get_value();
     filters:
       - median:
@@ -135,7 +138,7 @@ sensor:
     name: "Rohwert S7 (leer)"
     accuracy_decimals: 0
     state_class: measurement
-    update_interval: 1s
+    update_interval: 250ms
     lambda: return id(touch_s7).get_value();
     filters:
       - median:
